@@ -44,7 +44,7 @@ Development of dontbug has taken place on [Ubuntu Xenial (16.04)](https://wiki.u
 
 However, you should have absolutely no problems running running `dontbug` on other, relatively recent Linux distributions. If you face any problems, please file a bug.
 
-An advantage of using Ubuntu Xenial is that its package manager `apt` has gdb 7.11.1 which is a minimum requirement for dontbug. You may need to compile `gdb` from source (which is not hard btw) for other distributions.
+An advantage of using Ubuntu Xenial is that its package manager `apt` has gdb 7.11.1 which is a minimum requirement for dontbug. You may need to compile `gdb` from source for other distributions.
 
 ## Miscellaneous Notes
 
