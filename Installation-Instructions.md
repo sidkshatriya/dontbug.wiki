@@ -40,7 +40,7 @@ You can run dontbug on a Linux VM on Linux by using libvirt/KVM. The `cpu mode` 
 
 ## Recommended Linux distributions
 
-Development of dontbug has taken place on [Ubuntu Xenial (16.04)](https://wiki.ubuntu.com/XenialXerus/ReleaseNotes) so we recommend using that distribution if you have a choice. Ubuntu 14.04 should work too.
+Development of dontbug has taken place on [Ubuntu Xenial (16.04)](https://wiki.ubuntu.com/XenialXerus/ReleaseNotes) so its recommended to use that distribution if you can. Ubuntu 14.04 should work too.
 
 However, you should have absolutely no problems running running `dontbug` on other, relatively recent Linux distributions. If you face any problems, please file a bug.
 
@@ -124,16 +124,18 @@ $ git clone https://github.com/php/php-src.git
 $ git checkout PHP-7.0
 $ cd php-src
 $ ./buildconf
-# This configures PHP to be installed in the home directory
-$ ./configure --prefix=~/php --enable-debug @TODO
+# This configures PHP to be installed in the home directory at ~/php
+# This is a basic configuration for development only and not production
+# You may need to add more options here. Do NOT remove --enable-debug
+$ ./configure --prefix=~/php --enable-mbstring --with-mysqli --with-pdo-mysql --with-zlib --with-gd --with-openssl --enable-debug --with-readline
 # Now install php to ~/php and binaries to ~/php/bin (php.ini will be in ~/php/bin)
 $ make && make install
 # If you'd like to create/inspect the databases you create on mysql through a GUI interface then you should install phpmyadmin also.
-# Note: This will install system PHP 7.0 binaries also, but dontbug will be working with our custom PHP build and not these (until the issue these binaries have with rr is resolved)
+# Note: This will install system PHP 7.0 packages also, but dontbug will be working with our custom PHP build and not these (until the issue these binaries have with rr is resolved)
 $ sudo apt-get install phpmyadmin
 ```
 
-## Installing (patched) xdebug from source
+## Installing (patched) Xdebug from source
 
 Xdebug is required by dontbug. Currently, a small patch needs to applied when building Xdebug.
 
@@ -152,13 +154,13 @@ $ make && make install
 
 Don't forget to add `zend_extension=xdebug.so` to your `~/php/bin/php.ini`.
 
-You can verify that xdebug has been compiled and installed properly by running `~/php/bin/php -m` and checking if you see "Xdebug" under `[Zend Modules]`
+You can verify that Xdebug has been compiled and installed properly by running `~/php/bin/php -m` and checking if you see "Xdebug" under `[Zend Modules]`
 
 ## Installing dontbug
 
 Finally, you'll need to build dontbug from source. You'll need to have a [golang](http://golang.org) development environment installed.
 
-Install the Linux amd64 golang [binary package](https://golang.org/dl/) and follow the [instructions](https://golang.org/doc/install) on on how to setup a golang development environment. You _could_ install golang using `apt` but that is not recommended as it does not have the latest golang versions available.
+Install the Linux amd64 [golang binary package](https://golang.org/dl/) and follow the [instructions](https://golang.org/doc/install) on on how to setup a golang development environment. You _could_ install golang using `apt` but that is not recommended as it does not have the latest golang versions available.
 
 Make sure you have the `GOPATH` environment variable set and have `$GOPATH/bin` in your `$PATH`.
 
@@ -169,7 +171,7 @@ $ go get github.com/sidkshatriya/dontbug
 $ go install github.com/sidkshatriya/dontbug
 ```
 
-You should see dontbug source downloaded at `$GOPATH/src/github.com/sidkshatriya/dontbug` and the compiled binary at `$GOPATH/bin/dontbug`.
+You should see dontbug sources at `$GOPATH/src/github.com/sidkshatriya/dontbug` and the compiled binary at `$GOPATH/bin/dontbug`.
 
 ## Symlinking xdebug headers
 
@@ -181,6 +183,8 @@ $ cd ext/dontbug
 # create a symlink "xdebug" to the xdebug sources compiled earlier
 $ ln -s ~/xdebug xdebug
 ```
+
+Don't miss this step or dontbug will not work.
 
 ## Basic dontbug configuration file
 
