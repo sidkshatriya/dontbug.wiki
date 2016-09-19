@@ -196,3 +196,5 @@ with-php: /home/my-home-dir/php/bin/php
 # Optional, only if gdb 7.11.1 is not in $PATH
 # with-gdb: /path-to/gdb
 ```
+
+the `with-php` above is **very important** because `rr` is currently not working with PHP 7.0 packaged in Ubuntu Xenial and `with-php` allows us to point to the custom built PHP.
