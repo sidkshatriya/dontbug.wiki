@@ -1,5 +1,3 @@
-# Installation Instructions
-
 ## Requirements
 
 The dontbug debugger runs on recent versions of Linux on Intel x86/x64 architectures.
@@ -15,6 +13,10 @@ dontbug requires the following software to be installed to run properly:
 - [Xdebug](https://github.com/xdebug/xdebug), version >= 2.4.0 (to which a very small, dontbug specific patch has been applied)
 - A PHP IDE like [netbeans](https://netbeans.org/), [Eclipse PDT](https://eclipse.org/pdt/) or [phpstorm](https://www.jetbrains.com/phpstorm/). The first two IDEs are open source and available for free while the last one is available free for trial period. These IDEs have been tested to work with dontbug but in general, any PHP IDE that supports Xdebug _should_ work.
 
+## Running dontbug on Linux
+
+Running dontbug on a "bare metal" installation of Linux ("bare metal" means linux is not being run in a virtual machine) is the recommended way to run dontbug. This configuration may, sadly, not be feasible for many users -- see other alternatives below.
+  
 ## Running dontbug on macOS
 
 You will need to run dontbug within a Linux VM if you're on macOS.
@@ -22,6 +24,8 @@ You will need to run dontbug within a Linux VM if you're on macOS.
 Sorry, you cannot use [VirtualBox](https://www.virtualbox.org/) as it does not have the ability to virtualize CPU performance counters which are necessary for `rr` to run.
 
 You can use [VMWare Fusion](https://www.vmware.com/products/fusion.html) instead. The VMWare Fusion hypervisor is a paid product but you should able to download and use it for a 30-day trial period for free.
+
+Make sure code profiling is enabled in your VMWare Fusion VM settings.
 
 ## Running dontbug on Windows
 
@@ -85,7 +89,7 @@ $ rr replay
 
 This should pull up a gdb prompt. At the gdb prompt type in "continue" and press <enter>. If you're able to see a listing of the directory again, that means that rr has successfully recorded _and_ replayed the execution of the `ls` command.
 
-This is a quick test to ensure that rr is working properly. Ensure this works before going on to future steps.
+This is a quick test to ensure that rr is working properly. Ensure this works before going onto future steps.
 
 ### Building gdb 7.11.1 from source
 
