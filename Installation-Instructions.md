@@ -88,7 +88,7 @@ $ rr record ls
 $ rr replay
 ```
 
-This should pull up a gdb prompt. At the gdb prompt type in "continue" and press <enter>. If you're able to see a listing of the directory again, that means that rr has successfully recorded _and_ replayed the execution of the `ls` command.
+This should pull up a gdb prompt. At the gdb prompt type in `continue` and press `<enter>`. If you're able to see a listing of the directory again, that means that rr has successfully recorded _and_ replayed the execution of the `ls` command.
 
 This is a quick test to ensure that rr is working properly. Ensure this works before going onto future steps.
 
