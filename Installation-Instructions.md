@@ -26,6 +26,7 @@ Sorry, you cannot use [VirtualBox](https://www.virtualbox.org/) as it does not h
 You can use [VMWare Fusion](https://www.vmware.com/products/fusion.html) instead. The VMWare Fusion hypervisor is a paid product but you should able to download and use it for a 30-day trial period for free.
 
 Make sure code profiling is enabled in your VMWare Fusion VM settings.
+<img src="./code-profiling-vmware-fusion.png" width="600" />
 
 ## Running dontbug on Windows
 
