@@ -55,13 +55,13 @@ In general, the bottleneck for using dontbug is `rr`. If `rr` works then you're 
 These are step by step instructions for installing dontbug on your Linux OS. The dontbug project is in its infancy and the **hope is to automate this step-by-step install using installers/install scripts in the future**.
 
 When you start here you should either be:
-- Running a recent Linux distribution as "bare metal"
+- Running in a recent "bare metal" Linux distribution
 - Running in a Linux VM on the KVM/libvirt hypervisor with `cpu mode` as `host-passthrough`
-- Running Linux on a hypervisor on macOS/Windows that supports performance counter virtualization (e.g. VMWare Fusion/Workstation)
+- Running in a Linux VM on a hypervisor on macOS/Windows that supports performance counter virtualization (e.g. VMWare Fusion/Workstation)
 
-These instructions are for debian/ubuntu based systems. Please substitute the appropriate package manager (e.g. `yum`) for other systems like fedora/opensuse etc.
+These instructions are for Debian/Ubuntu based systems. Please substitute the appropriate package manager (e.g. `yum`) for other systems like fedora/opensuse etc.
 
-## Installing rr
+## Installing mozilla/rr
 
 This one is easy: [mozilla/rr](https://github.com/mozilla/rr) binary releases are available on [github](https://github.com/mozilla/rr/releases).
 
@@ -79,7 +79,7 @@ Ubuntu Xenial (16.04) and later come with gdb 7.11.1 which is the minimum requir
 
 ### Testing rr and GDB
 
-After installing gdb and rr, lets test rr:
+After installing GDB and rr, lets test rr:
 
 ```bash
 # record the execution of 'ls' command
@@ -88,9 +88,9 @@ $ rr record ls
 $ rr replay
 ```
 
-This should pull up a gdb prompt. At the gdb prompt type in `continue` and press `<enter>`. If you're able to see a listing of the directory again, that means that rr has successfully recorded _and_ replayed the execution of the `ls` command.
+`rr replay` should start up GDB. At the GDB prompt type in `continue` and press `<enter>`. If you're able to see a listing of the directory again, that means that rr has successfully recorded _and_ replayed the execution of the `ls` command.
 
-This is a quick test to ensure that rr is working properly. Ensure this works before going onto future steps.
+This is a quick test to ensure that rr is working properly. Ensure this works before going onto further steps.
 
 ### Building GDB 7.11.1 from source
 
@@ -201,4 +201,4 @@ with-php: /home/my-home-dir/php/bin/php
 # with-gdb: /path-to/gdb
 ```
 
-the `with-php` above is **very important** because `rr` is currently not working with PHP 7.0 packaged in Ubuntu Xenial and `with-php` allows us to point to the custom built PHP.
+the `with-php` above is **very important** because `rr` is currently not working with PHP 7.0 binaries packaged in Ubuntu Xenial and the `with-php` allows us to point to our custom built PHP.
