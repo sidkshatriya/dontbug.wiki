@@ -156,9 +156,9 @@ You can verify that xdebug has been compiled and installed properly by running `
 
 ## Installing dontbug
 
-Finally, you'll need to build dontbug from source. You'll need to have a golang development environment installed.
+Finally, you'll need to build dontbug from source. You'll need to have a [golang](http://golang.org) development environment installed.
 
-Install the Linux amd64 golang [binary package](https://golang.org/dl/) and follow the [instructions](https://golang.org/doc/install) on on how setup a golang development environment.
+Install the Linux amd64 golang [binary package](https://golang.org/dl/) and follow the [instructions](https://golang.org/doc/install) on on how to setup a golang development environment. You _could_ install golang using `apt` but that is not recommended as it does not have the latest golang versions available.
 
 Make sure you have the `GOPATH` environment variable set and have `$GOPATH/bin` in your `$PATH`.
 
