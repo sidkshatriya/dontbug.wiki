@@ -4,18 +4,18 @@ The dontbug debugger runs on recent versions of Linux on Intel x86/x64 architect
 
 You may run dontbug on "bare metal" Linux or within a Linux VM on a Mac/Windows host. See below for details.
 
-Dontbug installation is currenly a bit tedious. This **will change in the future with the creation of install scripts/installers** so that barriers to the usage of dontbug are further reduced. Please bear with us in the interim.
+Dontbug installation is currently a bit tedious. This **will change in the future with the creation of install scripts/installers** so that barriers to the usage of dontbug are further reduced. Please bear with the dontbug project in the interim!
 
 dontbug requires the following software to be installed to run properly:
 - [mozilla/rr](https://github.com/mozilla/rr), version >= 4.3.0
 - [gdb gnu debugger](https://www.gnu.org/software/gdb/), version >= 7.11.1
 - A [php](https://php.net) installation, version >= 7.0
 - [Xdebug](https://github.com/xdebug/xdebug), version >= 2.4.0 (to which a very small, dontbug specific patch has been applied)
-- A PHP IDE like [netbeans](https://netbeans.org/), [Eclipse PDT](https://eclipse.org/pdt/) or [phpstorm](https://www.jetbrains.com/phpstorm/). The first two IDEs are open source and available for free while the last one is available free for trial period. These IDEs have been tested to work with dontbug but in general, any PHP IDE that supports Xdebug _should_ work.
+- A PHP IDE like [Netbeans](https://netbeans.org/), [Eclipse PDT](https://eclipse.org/pdt/) or [PhpStorm](https://www.jetbrains.com/phpstorm/). The first two IDEs are open source and available for free while the last one is available free for a 30-day trial period. These IDEs have been tested to work with dontbug but in general, any PHP IDE that supports Xdebug _should_ work.
 
 ## Running dontbug on Linux
 
-Running dontbug on a "bare metal" installation of Linux ("bare metal" means linux is not being run in a virtual machine) is the recommended way to run dontbug. This configuration may, sadly, not be feasible for many users -- see other alternatives below.
+Running dontbug on a "bare metal" installation of Linux ("bare metal" means Linux is not being run in a virtual machine) is the recommended way to run dontbug. This configuration may, sadly, not be feasible for many users -- see other alternatives below.
   
 ## Running dontbug on macOS
 
@@ -32,7 +32,7 @@ Make sure code profiling is enabled in your VMWare Fusion VM settings.
 
 The situation is similar to that of macOS. You'll need to run dontbug in a Linux VM. But the hypervisor should be able to support performance counter virtualization, so like macOS, you cannot use [VirtualBox](https://www.virtualbox.org/).
 
-Running a Linux VM using the [VMWare workstation](https://www.vmware.com/products/workstation.html) hypervisor should work for Windows. Its a paid product but you should be able to download and use it for a 30-day trial period for free. Please make sure code profiling is enabled in your VMWare Workstation settings (see screenshot in "Running dontbug on macOs"). 
+Running a Linux VM using the [VMWare workstation](https://www.vmware.com/products/workstation.html) hypervisor should work for Windows. Its a paid product but you should be able to download and use it for a 30-day trial period for free. Please make sure code profiling is enabled in your VMWare Workstation settings (see screenshot in "Running dontbug on macOS"). 
 
 ## Running dontbug on the KVM hypervisor on Linux
 
@@ -40,11 +40,11 @@ You can run dontbug on a Linux VM on Linux by using libvirt/KVM. The `cpu mode` 
 
 ## Recommended Linux distributions
 
-Development of dontbug has taken place on [Ubuntu Xenial (16.04)](https://wiki.ubuntu.com/XenialXerus/ReleaseNotes) so its recommended to use that distribution if you can. Ubuntu 14.04 should work too.
+Development of dontbug has taken place on [Ubuntu Xenial (16.04)](https://wiki.ubuntu.com/XenialXerus/ReleaseNotes) so its recommended to use Xenial if you can. Ubuntu 14.04 should work too.
 
 However, you should have absolutely no problems running running `dontbug` on other, relatively recent Linux distributions. If you face any problems, please file a bug.
 
-An advantage of using Ubuntu Xenial is that its package manager `apt` has gdb 7.11.1 which is a minimum requirement for dontbug. You may need to compile `gdb` from source for other distributions.
+An advantage of using Ubuntu Xenial is that the package manager `apt` has GDB 7.11.1 which is a minimum requirement for dontbug. You may need to compile `gdb` from source for other distributions.
 
 ## Miscellaneous Notes
 
@@ -73,11 +73,11 @@ $ sudo dpkg -i rr-4.3.0-Linux-x86_64.deb
 
 If you want to build rr from source, please see [here](https://github.com/mozilla/rr/wiki/Building-And-Installing). Don't forget to `git checkout 4.3.0` before building!
 
-## Installing gdb
+## Installing GDB
 
 Ubuntu Xenial (16.04) and later come with gdb 7.11.1 which is the minimum requirement for dontbug. `sudo apt install gdb` is all that you need to do.
 
-### Testing rr and gdb
+### Testing rr and GDB
 
 After installing gdb and rr, lets test rr:
 
@@ -92,12 +92,12 @@ This should pull up a gdb prompt. At the gdb prompt type in `continue` and press
 
 This is a quick test to ensure that rr is working properly. Ensure this works before going onto future steps.
 
-### Building gdb 7.11.1 from source
+### Building GDB 7.11.1 from source
 
-If gdb 7.11.1 is not available in your package manager then you can easily build it from source:
+If GDB 7.11.1 is not available in your package manager then you can easily build it from source:
 
 ```bash
-# get all the packages needed to build gdb
+# get all the packages needed to build GDB
 # (command works only on debian/ubuntu based systems)
 $ sudo apt-get build-dep gdb -y
 $ cd ~
@@ -111,12 +111,12 @@ $ make && make install
 
 ## Installing PHP from source
 
-Dontbug _should_ work with the PHP 7.0 binaries available on Ubuntu Xenial. However, currently, there seems to be a problem `rr` has with the binaries available via `sudo apt install php7.0` (the reason for this problem is currently unknown).
+Dontbug _should_ have worked with the PHP 7.0 binaries available on Ubuntu Xenial. However, currently, there seems to be a problem `rr` has with the binaries available via `sudo apt install php7.0` (the reason for this problem is currently unknown).
 
-So, we need to build PHP from source. Its easy enough:
+So, we need to build PHP from source. It's easy enough:
 
 ```bash
-# get all the packages needed to build php 7.0
+# get all the packages needed to build PHP 7.0
 # this also installs mysql-client and server, if not already installed
 $ sudo apt-get build-dep php7.0 -y
 $ cd ~
@@ -128,10 +128,10 @@ $ ./buildconf
 # This is a basic configuration for development only and not production
 # You may need to add more options here. Do NOT remove --enable-debug
 $ ./configure --prefix=~/php --enable-mbstring --with-mysqli --with-pdo-mysql --with-zlib --with-gd --with-openssl --enable-debug --with-readline
-# Now install php to ~/php and binaries to ~/php/bin (php.ini will be in ~/php/bin)
+# This installs php to ~/php and binaries to ~/php/bin (php.ini will be in ~/php/bin)
 $ make && make install
 # If you'd like to create/inspect the databases you create on mysql through a GUI interface then you should install phpmyadmin also.
-# Note: This will install system PHP 7.0 packages also, but dontbug will be working with our custom PHP build and not these (until the issue these binaries have with rr is resolved)
+# Note: This will install system PHP 7.0 packages, but dontbug will be working with our custom PHP build and not these (until the issue these binaries have with rr is resolved)
 $ sudo apt-get install phpmyadmin
 ```
 
@@ -152,7 +152,7 @@ $ ./configure
 $ make && make install
 ```
 
-Don't forget to add `zend_extension=xdebug.so` to your `~/php/bin/php.ini`.
+**Don't forget** to add `zend_extension=xdebug.so` to your `~/php/bin/php.ini`.
 
 You can verify that Xdebug has been compiled and installed properly by running `~/php/bin/php -m` and checking if you see "Xdebug" under `[Zend Modules]`
 
@@ -184,7 +184,7 @@ $ cd ext/dontbug
 $ ln -s ~/xdebug xdebug
 ```
 
-Don't miss this step or dontbug will not work.
+**Don't miss this step** or dontbug will not work.
 
 ## Basic dontbug configuration file
 
