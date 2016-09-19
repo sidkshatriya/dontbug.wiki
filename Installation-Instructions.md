@@ -32,9 +32,9 @@ Make sure code profiling is enabled in your VMWare Fusion VM settings.
 
 The situation is similar to that of macOS. You'll need to run dontbug in a Linux VM. But the hypervisor should be able to support performance counter virtualization, so like macOS, you cannot use [VirtualBox](https://www.virtualbox.org/).
 
-[VMWare workstation](https://www.vmware.com/products/workstation.html) should work on Windows. Its a paid product but you should be able to download and use it for a 30-day trial period for free.
+Running a Linux VM using the [VMWare workstation](https://www.vmware.com/products/workstation.html) hypervisor should work for Windows. Its a paid product but you should be able to download and use it for a 30-day trial period for free. Please make sure code profiling is enabled in your VMWare Workstation settings (see screenshot in "Running dontbug on macOs"). 
 
-## Running dontbug within KVM on Linux
+## Running dontbug on the KVM hypervisor on Linux
 
 You can run dontbug on a Linux VM on Linux by using libvirt/KVM. The `cpu mode` should be `host-passthrough`.
 
