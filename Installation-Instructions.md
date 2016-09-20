@@ -148,7 +148,8 @@ $ wget https://github.com/sidkshatriya/dontbug/blob/master/ext/dontbug/xdebug_2_
 $ git apply xdebug_2_4.make_extern.dontbug.patch
 # Note: that we're running `phpize` from our custom PHP build and NOT the system wide phpize
 $ ~/php/bin/phpize
-$ ./configure
+# You've installed php to <your-home-dir> so you should use configure it with _that_ php installations's php-config
+$ ./configure --with-php-config=/home/<your-home-dir>/php/bin/php-config
 $ make && make install
 ```
 
