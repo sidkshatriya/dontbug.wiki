@@ -105,7 +105,7 @@ $ sudo apt install phpmyadmin
 
 ## Installing (patched) Xdebug from source
 
-Xdebug is required by dontbug. Currently, a small patch needs to applied when building Xdebug. These instructions assume that you're using the system packaged PHP 7.0 binaries. If you plan on building PHP 7.0 yourself then follow [these](Optional-Installation-Instructions#installing-patched-xdebug-from-source-for-custom-php-70-builds) instructions to install the patched Xdebug.
+Xdebug is required by dontbug. Currently, a small patch needs to applied when building Xdebug. These instructions assume that you're using the system packaged PHP 7.0 binaries. If you plan on building PHP 7.0 yourself then follow [these](Optional-Installation-Instructions#installing-patched-xdebug-from-source-for-custom-php-70-builds) instead instructions to install the patched Xdebug.
 
 ```bash
 # Remove the system Xdebug, if installed
