@@ -100,7 +100,7 @@ You can install PHP 7.0 from your package manager. If you don't have PHP 7.0 in 
 ```bash
 $ sudo apt install php7.0 php7.0-mysql php7.0-cli
 # Useful to manage mysql databases from a GUI interface
-$ sudo apt install phpmyadmin
+$ sudo apt install mysql-server mysql-client phpmyadmin
 ```
 
 ## Installing (patched) Xdebug from source
