@@ -1,12 +1,12 @@
 ## Requirements
 
-The dontbug debugger runs on recent versions of Linux on Intel x86/x64 architectures.
+The Dontbug Debugger runs on recent versions of Linux on Intel x86/x64 architectures.
 
 You may run dontbug on "bare metal" Linux or within a Linux VM on a Mac/Windows host. See below for details.
 
-Dontbug installation is currently a bit tedious. This **will change in the future with the creation of install scripts/installers** so that barriers to the usage of dontbug are further reduced. Please bear with the dontbug project in the interim!
+Dontbug debugger installation is currently manual. This **should change in the future with the creation of install scripts/installers** so that barriers to the usage of dontbug are further reduced. Please bear with the dontbug project in the interim!
 
-dontbug requires the following software to be installed to run properly:
+Dontbug Debugger requires the following software to be installed to run properly:
 - [mozilla/rr](https://github.com/mozilla/rr), version >= 4.3.0
 - [GNU GDB debugger](https://www.gnu.org/software/gdb/), version >= 7.11.1
 - A [PHP](https://php.net) installation, version >= 7.0
@@ -26,7 +26,7 @@ Sorry, you cannot use [VirtualBox](https://www.virtualbox.org/) as it does not h
 You can use [VMWare Fusion](https://www.vmware.com/products/fusion.html) instead. The VMWare Fusion hypervisor is a paid product but you should able to download and use it for a 30-day trial period for free.
 
 Make sure code profiling is enabled in your VMWare Fusion VM settings.
-<img src="./code-profiling-vmware-fusion.png" width="600" />
+<img src="code-profiling-vmware-fusion.png" width="600" />
 
 ## Running dontbug on Windows
 
@@ -44,22 +44,22 @@ Development of dontbug has taken place on [Ubuntu Xenial (16.04)](https://wiki.u
 
 However, you should have absolutely no problems running running `dontbug` on other, relatively recent Linux distributions. If you face any problems, please file a bug.
 
-An advantage of using Ubuntu Xenial is that the package manager `apt` has GDB 7.11.1 which is a minimum requirement for dontbug. You may need to compile `gdb` from source for other distributions.
+An advantage of using Ubuntu Xenial is that the package manager `apt` has GDB 7.11.1 which is a minimum requirement for dontbug. You may need to compile GDB from source for other distributions.
 
 ## Miscellaneous Notes
 
 In general, the bottleneck for using dontbug is `rr`. If `rr` works then you're going to be able to get dontbug working easily. If you're running into strange issues, try consulting rr documentation in addition to dontbug documentation.
 
-# Step by Step installation on Linux
+# Step by Step installation
 
-These are step by step instructions for installing dontbug on your Linux OS. The dontbug project is in its infancy and the **hope is to automate this step-by-step install using installers/install scripts in the future**.
+These are step by step instructions for installing dontbug in your Linux distro. The **hope is to automate this step-by-step install using installers/install scripts in the future**.
 
 When you start here you should either be:
-- Running in a recent "bare metal" Linux distribution
+- Running in a "bare metal" Linux distribution
 - Running in a Linux VM on the KVM/libvirt hypervisor with `cpu mode` as `host-passthrough`
 - Running in a Linux VM on a hypervisor on macOS/Windows that supports performance counter virtualization (e.g. VMWare Fusion/Workstation)
 
-These instructions are for Debian/Ubuntu based systems. Please substitute the appropriate package manager (e.g. `yum`) for other systems like fedora/opensuse etc.
+These instructions are for Debian/Ubuntu based systems. Please substitute the appropriate package manager (e.g. `yum`, `zypper` etc.) for other systems like Fedora/OpenSuse etc.
 
 ## Installing mozilla/rr
 
@@ -75,7 +75,7 @@ If you want to build rr from source, please see [here](https://github.com/mozill
 
 ## Installing GDB
 
-Ubuntu Xenial (16.04) and later come with gdb 7.11.1 which is the minimum requirement for dontbug. `sudo apt install gdb` is all that you need to do.
+Ubuntu Xenial (16.04) and later come with GDB 7.11.1 which is the minimum requirement for dontbug. `sudo apt install gdb` is all that you need to do. If GDB 7.11.1 is not available then you can [build it from source](Optional-Instructions#building-gdb-7111-from-source).
 
 ### Testing rr and GDB
 
@@ -92,47 +92,15 @@ $ rr replay
 
 This is a quick test to ensure that rr is working properly. Ensure this works before going onto further steps.
 
-### Building GDB 7.11.1 from source
 
-If GDB 7.11.1 is not available in your package manager then you can easily build it from source:
+## Installing PHP
 
-```bash
-# get all the packages needed to build GDB
-# (command works only on debian/ubuntu based systems)
-$ sudo apt-get build-dep gdb -y
-$ cd ~
-$ git clone git clone git://sourceware.org/git/binutils-gdb.git
-$ cd binutils-gdb
-$ git checkout gdb-7.11.1-release
-# gdb should be installed in your home directory at ~/gdb
-$ ./configure --prefix=~/gdb
-$ make && make install
-```
-
-## Installing PHP from source
-
-Dontbug _should_ have worked with the PHP 7.0 binaries available on Ubuntu Xenial. However, currently, there seems to be a problem `rr` has with the binaries available via `sudo apt install php7.0` (the reason for this problem is currently unknown).
-
-So, we need to build PHP from source. It's easy enough:
+You can install PHP 7.0 from your package manager. If you don't have PHP 7.0 in your distribution then you'll have to built PHP 7.0 [from source](Optional-Instructions#building-php-from-source).
 
 ```bash
-# get all the packages needed to build PHP 7.0
-# this also installs mysql-client and server, if not already installed
-$ sudo apt-get build-dep php7.0 -y
-$ cd ~
-$ git clone https://github.com/php/php-src.git
-$ git checkout PHP-7.0
-$ cd php-src
-$ ./buildconf
-# This configures PHP to be installed in the home directory at ~/php
-# This is a basic configuration for development only and not production
-# You may need to add more options here. Do NOT remove --enable-debug
-$ ./configure --prefix=~/php --enable-mbstring --with-mysqli --with-pdo-mysql --with-zlib --with-gd --with-openssl --enable-debug --with-readline
-# This installs php to ~/php and binaries to ~/php/bin (php.ini will be in ~/php/bin)
-$ make && make install
-# If you'd like to create/inspect the databases you create on mysql through a GUI interface then you should install phpmyadmin also.
-# Note: This will install system PHP 7.0 packages, but dontbug will be working with our custom PHP build and not these (until the issue these binaries have with rr is resolved)
-$ sudo apt-get install phpmyadmin
+$ sudo apt install php7.0 php7.0-mysql php7.0-cli
+# Useful to manage mysql databases from a GUI interface
+$ sudo apt install phpmyadmin
 ```
 
 ## Installing (patched) Xdebug from source
@@ -140,22 +108,44 @@ $ sudo apt-get install phpmyadmin
 Xdebug is required by dontbug. Currently, a small patch needs to applied when building Xdebug.
 
 ```bash
+# Remove the system Xdebug, if installed
+$ sudo apt remove php-xdebug
 $ cd ~
 $ git clone https://github.com/xdebug/xdebug.git
 $ cd xdebug
 $ git checkout xdebug_2_4
 $ wget https://github.com/sidkshatriya/dontbug/blob/master/ext/dontbug/xdebug_2_4.make_extern.dontbug.patch
 $ git apply xdebug_2_4.make_extern.dontbug.patch
-# Note: that we're running `phpize` from our custom PHP build and NOT the system wide phpize
-$ ~/php/bin/phpize
-# You've installed php to <your-home-dir> so you should use configure it with _that_ php installations's php-config
-$ ./configure --with-php-config=/home/<your-home-dir>/php/bin/php-config
-$ make && make install
+$ phpize
+$ ./configure --with-php-config=/usr/bin/php-config7.0 --prefix=/usr
+$ make
+# Note that we need sudo here to save xdebug.so in /usr/lib/php/20151012/
+$ sudo make install
 ```
 
-**Don't forget** to add `zend_extension=xdebug.so` to your `~/php/bin/php.ini`.
+Create a file `xdebug.ini` and place it in `/etc/php/7.0/mods-available/`
 
-You can verify that Xdebug has been compiled and installed properly by running `~/php/bin/php -m` and checking if you see "Xdebug" under `[Zend Modules]`
+```
+# xdebug.ini
+zend_extension=xdebug.so
+``` 
+
+Finally, enable Xdebug:
+```bash
+$ sudo phpenmod xdebug
+```
+
+You can verify that Xdebug has been installed properly by checking `php -v` to see the Xdebug version string `2.4.XXX`. For example:
+
+```
+$ php -v
+PHP 7.0.8-0ubuntu0.16.04.2 (cli) ( NTS )
+Copyright (c) 1997-2016 The PHP Group
+Zend Engine v3.0.0, Copyright (c) 1998-2016 Zend Technologies
+    with Xdebug v2.4.2-dev, Copyright (c) 2002-2016, by Derick Rethans
+```
+
+Don't proceed unless you've got this working.
 
 ## Installing dontbug
 
@@ -176,7 +166,7 @@ You should see dontbug sources at `$GOPATH/src/github.com/sidkshatriya/dontbug` 
 
 ## Symlinking xdebug headers
 
-dontbug needs to know the location of xdebug headers
+The dontbug debugger needs to know the location of Xdebug headers.
 
 ```bash
 $ cd $GOPATH/github.com/sidkshatriya/dontbug
@@ -192,14 +182,12 @@ $ ln -s ~/xdebug xdebug
 Create a `$HOME/.dontbug.yaml` file
 
 ```yaml
-# Optional, only needed if rr 4.3.0 is not in $PATH
+# Optional, **only** needed if rr 4.3.0 is not in $PATH
 # with-rr: /path-to/rr
 
-# The custom built php binary
-with-php: /home/my-home-dir/php/bin/php
+# Optional, **only** needed if you built PHP 7.0 from source
+# with-php: /path-to-custom-php-build-dir>/bin/php
 
-# Optional, only if gdb 7.11.1 is not in $PATH
+# Optional, **only** if gdb 7.11.1 is not in $PATH
 # with-gdb: /path-to/gdb
 ```
-
-the `with-php` above is **very important** because `rr` is currently not working with PHP 7.0 binaries packaged in Ubuntu Xenial and the `with-php` allows us to point to our custom built PHP.
