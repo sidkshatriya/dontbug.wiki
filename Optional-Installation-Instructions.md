@@ -17,7 +17,7 @@ $ make && make install
 ```
 
 ## Building PHP from source
-You need not build PHP from source but if your package manager does not have PHP 7.0 you might need to.
+You need not build PHP from source but if your package manager does not have PHP 7.0 you might need to:
 
 ```bash
 # get all the packages needed to build PHP 7.0
