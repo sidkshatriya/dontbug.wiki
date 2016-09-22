@@ -179,9 +179,11 @@ $ ln -s ~/xdebug xdebug
 
 ## Basic dontbug configuration file
 
-Create a `$HOME/.dontbug.yaml` file, though you may not need to in most cases.
+Create a `$HOME/.dontbug.yaml` file, though you may not need to, in most cases.
 
 ```yaml
+# Uncomment '#' wherever required
+
 # Optional, **only** needed if rr 4.3.0 is not in $PATH
 # with-rr: /path-to/rr
 
