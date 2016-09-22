@@ -75,7 +75,7 @@ If you want to build rr from source, please see [here](https://github.com/mozill
 
 ## Installing GDB
 
-Ubuntu Xenial (16.04) and later come with GDB 7.11.1 which is the minimum requirement for dontbug. `sudo apt install gdb` is all that you need to do. If GDB 7.11.1 is not available then you can [build it from source](Optional-Instructions#building-gdb-7111-from-source).
+Ubuntu Xenial (16.04) and later come with GDB 7.11.1 which is the minimum requirement for dontbug. `sudo apt install gdb` is all that you need to do. If GDB 7.11.1 is not available then you can [build it from source](Optional-Installation-Instructions#building-gdb-7111-from-source).
 
 ### Testing rr and GDB
 
@@ -95,7 +95,7 @@ This is a quick test to ensure that rr is working properly. Ensure this works be
 
 ## Installing PHP
 
-You can install PHP 7.0 from your package manager. If you don't have PHP 7.0 in your distribution then you'll have to built PHP 7.0 [from source](Optional-Instructions#building-php-from-source).
+You can install PHP 7.0 from your package manager. If you don't have PHP 7.0 in your distribution then you'll have to built PHP 7.0 [from source](Optional-Installation-Instructions#building-php-from-source).
 
 ```bash
 $ sudo apt install php7.0 php7.0-mysql php7.0-cli
