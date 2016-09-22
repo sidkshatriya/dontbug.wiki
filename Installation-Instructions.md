@@ -164,7 +164,7 @@ $ go install github.com/sidkshatriya/dontbug
 
 You should see dontbug sources at `$GOPATH/src/github.com/sidkshatriya/dontbug` and the compiled binary at `$GOPATH/bin/dontbug`.
 
-## Symlinking xdebug headers
+## Symlinking Xdebug headers
 
 The dontbug debugger needs to know the location of Xdebug headers.
 
@@ -175,11 +175,11 @@ $ cd ext/dontbug
 $ ln -s ~/xdebug xdebug
 ```
 
-**Don't miss this step** or dontbug will not work.
+**Don't miss this step** or dontbug will _not_ work.
 
 ## Basic dontbug configuration file
 
-Create a `$HOME/.dontbug.yaml` file
+Create a `$HOME/.dontbug.yaml` file, though you may not need to in most cases.
 
 ```yaml
 # Optional, **only** needed if rr 4.3.0 is not in $PATH
