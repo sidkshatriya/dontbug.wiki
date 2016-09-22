@@ -1,4 +1,4 @@
-These instructions are optional and are typically only required if you're using an older Linux distribution. Note these instructions are in **addition** to the normal [Installation Instructions](Installation-Instructions)
+These instructions are optional and are typically only required if you're using an older Linux distribution. Note that these instructions are in **addition** to the normal [Installation Instructions](Installation-Instructions). You should not need to follow any steps here unless directed by the main [Installation Instructions](Installation-Instructions).
 
 ## Building GDB 7.11.1 from source
 If GDB 7.11.1 is _not_ available in your package manager then you can easily build it from source:
@@ -50,7 +50,9 @@ $ cd xdebug
 $ git checkout xdebug_2_4
 $ wget https://github.com/sidkshatriya/dontbug/blob/master/ext/dontbug/xdebug_2_4.make_extern.dontbug.patch
 $ git apply xdebug_2_4.make_extern.dontbug.patch
-$ phpize
+$ Note that you're using the phpize from your custom build
+$ ~/php/bin/phpize
+$ Note that you're using php-config from your custom build
 $ ./configure --with-php-config=/your-home-dir/bin/php-config --prefix=/your-home-dir/php
 $ make && make install
 ```
