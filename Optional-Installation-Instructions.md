@@ -1,4 +1,4 @@
-These instructions are optional and are typically only required if you're using an older Linux distribution.
+These instructions are optional and are typically only required if you're using an older Linux distribution. Note these instructions are in **addition** to the normal [Installation Instructions](Installation-Instructions)
 
 ## Building GDB 7.11.1 from source
 If GDB 7.11.1 is _not_ available in your package manager then you can easily build it from source:
