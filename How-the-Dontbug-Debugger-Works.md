@@ -1,5 +1,3 @@
-# How does the Dontbug Debugger work (DRAFT)
-
 The Dontbug debugger is a reversible debugger for PHP. Please see the [README](/README.md) for an overview of its capabilities. This document is a technical overview of how the Dontbug Debugger actually _works_. 
 
 - If you just want to _use_ dontbug for its (awesome) reverse debugging abilities you _dont_ need to read this document
