@@ -1,25 +1,25 @@
 **(_Draft_)**
 
-The Dontbug debugger is a reversible debugger for PHP. Please see the [README](/README.md) for an overview of its capabilities. This document is a technical overview of how the Dontbug Debugger actually _works_. 
+The Dontbug debugger is a reversible debugger for PHP. Please see the [README](https://github.com/sidkshatriya/dontbug/blob/master/README.md) for an overview of its capabilities. This document is a technical overview of how the Dontbug Debugger actually _works_. 
 
 - If you just want to _use_ dontbug for its (awesome) reverse debugging abilities you _dont_ need to read this document
-- If you're planning to contribute to Dontbug development or are just curious about how Dontbug gets the job done, please read how to [_use_](/README.md) Dontbug first and then come back to this document
+- If you're planning to contribute to Dontbug development or are just curious about how Dontbug gets the job done, please read how to [_use_](https://github.com/sidkshatriya/dontbug/blob/master/README.md) Dontbug first and then come back to this document
 
 ## Introduction
 
 Dontbug is a **reversible debugger** for PHP. This means that Dontbug allows you to move backwards and forwards in time while executing PHP scripts. It provides the normal facilities you would expect from debuggers such as breakpoints, ability to inspect the call stack and variables, stepping in/out of code etc. The twist is that it provides these facilities in both forward and reverse debugging flavors. So "Step Over", for instance, can be done as both "Step Over Forwards" and "Step Over Backwards" in source code.
 
-Dontbug uses capabilities provided by [Mozilla/RR](http://rr-project.org/) to run execution forwards and backwards. But RR does not know anything about PHP. To RR, the PHP interpreter is just like any other program written in C/C++. Dontbug therefore needs to build upon the foundations provided by RR to "expose" a debugger backend to PHP IDE debuggers like Netbeans PHP, Eclipse PDT and PhpStorm etc. 
+Dontbug uses capabilities provided by [Mozilla/RR](http://rr-project.org/) to run execution forwards and backwards. But RR does not know anything about PHP. To RR, the PHP interpreter is just like any other program written in C/C++. Dontbug therefore needs to build upon the foundations provided by RR to "expose" a debugger backend to PHP IDE debuggers like Netbeans PHP, Eclipse PDT and PhpStorm etc.
 
 How exactly this happens is something that is the subject of this document.
  
- But for now, as a first approximation, think of Dontbug as a program that sits between RR and the PHP IDE. Here is what happens when you debug a PHP script using Dontbug (this corresponds to what happens during `dontbug replay`): 
+ But for now, as a first approximation, think of Dontbug as a program that sits between RR and the PHP IDE. Here is what happens when you debug a PHP script using Dontbug (this corresponds to what happens during `dontbug replay`):
  
  ```
  PHP IDE <---> Dontbug <---> GDB C/C++ Debugger <---> RR <---> PHP Interpreter
  ```
  
-To the PHP IDE (Netbeans, PhpStorm, EclipsePDT), Dontbug appears just like any PHP debugger "engine"/backend and communicates with it using the [dbgp](https://xdebug.org/docs-dbgp.php) protocol. The dbgp protocol is the defacto standard for debuggers in the PHP world. Behind the scenes, Dontbug is communicating with RR via the GNU GDB debugger. Dontbug talks to GDB using the [GDB/MI (Machine Interface) protocol](https://sourceware.org/gdb/onlinedocs/gdb/GDB_002fMI.html) [1]. GDB in turn talks to RR using the [GDB Remote Protocol](https://sourceware.org/gdb/onlinedocs/gdb/Remote-Protocol.html). Finally RR controls the PHP interpreter using the [ptrace](http://man7.org/linux/man-pages/man2/ptrace.2.html) API.
+To the PHP IDE (Netbeans, PhpStorm, EclipsePDT), Dontbug appears just like any PHP debugger "engine"/backend and communicates with it using the [dbgp](https://xdebug.org/docs-dbgp.php) protocol. The dbgp protocol is the defacto standard for debuggers in the PHP world. Behind the scenes, Dontbug is communicating with RR via the GNU GDB debugger. Dontbug talks to GDB using the [GDB/MI (Machine Interface) protocol](https://sourceware.org/gdb/onlinedocs/gdb/GDB_002fMI.html)[1]. GDB in turn talks to RR using the [GDB Remote Protocol](https://sourceware.org/gdb/onlinedocs/gdb/Remote-Protocol.html). Finally RR controls the PHP interpreter using the [ptrace](http://man7.org/linux/man-pages/man2/ptrace.2.html) API.
 
 Understanding how Dontbug works can often get confusing because the words "breakpoint", "stack" can mean different things in different contexts. To the PHP IDE, "breakpoints" mean _PHP script_ breakpoints. But to GDB and RR, "breakpoints" mean the breakpoints placed in the _C-code_ of the PHP interpreter itself (the PHP interpreter is written in the C language). Similarly, the PHP IDE understands the "call stack" as the call stack of the currently executing PHP script (e.g. PHP function `foo()` calls PHP function `bar()` etc.). GDB/RR on the other hand understands the "call stack" as the call stack of the PHP interpreter executable `/usr/bin/php`. It is in the Dontbug [implementation](https://github.com/sidkshatriya/dontbug) where both of these worlds collide: the "C-code" world of GDB/RR and the "PHP script world" of the PHP IDE debugger. Very approximately speaking, dontbug can be thought of as a translation layer between PHP world and C-world of GDB/RR.
 
@@ -36,33 +36,94 @@ Now, its important to keep in mind that RR is executing the _whole_ of the `/usr
 ### Roadmap to the rest of the document
 
 - In **How RR Works** section there is a brief summary on how RR works
-- In **Crude implementation of a PHP debugger** you will understand how to build a crude PHP dontbug-precursor debugger on top of GDB/RR
-- In **Making it Run Fast** you will learn how the precursor debugger can be made more perfomant. This is how Dontbug is actually implemented.
-- In **Implementing Debugger Functionalities** you will learn how Dontbug provides all the _basic_ functionalities of a normal debugger. You will also learn how Xdebug works alongside Dontbug.
+- In **Toy implementation of a PHP debugger** you will understand how to build a toy version of the dontbug PHP debugger on top of GDB/RR
+- In **Making it Run Fast** you will learn how the crude version of the debugger can be made more perfomant. This is how Dontbug is actually implemented
+- In **Implementing Debugger Functionalities** you will learn how Dontbug provides all the _basic_ functionalities of a normal debugger. You will also learn how Xdebug works alongside Dontbug
  
 ## How RR Works (Briefly)
  
 RR is a record and replay framework. RR allows you to the record the execution of arbitrary programs. Later, you can replay the same program and obtain _exactly_ the same results as before. If you have a mathematical function eg. `sin(x)` or `fibonacci(x)` you don't need to do anything special: Running the function again on the same input will give you exactly the same result. Alas, most functions are not so well behaved: they read or write from network sockets or from arbitrary files or devices or use random numbers or ask the `time()`. They can (and usually do) give different results everytime they execute. Making recorded executions exactly the same during future execution (for even non-deterministic code) is the core ability of RR.
 
-Now it is probably impossible to decide by just _looking at source code_ to see which functions are pure (i.e. deterministic like `sin(x)`) or impure (i.e. non-deterministic). So RR does something interesting: whenever there is a Linux system call (i.e. a call handled by the Linux Kernel) it records the results of that system call. All reads/writes to network sockets or files or devices etc. at the end boil down to Linux Kernel calls so simply recording the results of system calls is a way to capture all non-determinism in your program. During the record phase, RR records result of all system calls into a trace log. During the replay phase these system calls are **not** re-executed: the program that is being "replayed" is given an _illusion_ that they were executed. Actually, RR is injecting the result of the system calls from the trace log into the program being replayed. 
+Now it is probably impossible to decide by just _looking at source code_ to see which functions are pure (i.e. deterministic like `sin(x)`) or impure (i.e. non-deterministic). So RR does something interesting: whenever there is a Linux system call (i.e. a call handled by the Linux Kernel) it records the results of that system call. All reads/writes to network sockets or files or devices etc. at the end boil down to Linux Kernel calls so simply recording the results of system calls is a way to capture all non-determinism in your program. During the record phase, RR records result of all system calls into a trace log. During the replay phase these system calls are **not** re-executed: the program that is being "replayed" is given an _illusion_ that they were executed. Actually, RR is injecting the result of the system calls from the trace log into the program being replayed.
 
-This means that during replay read/write from a network socket is exactly what it was during record, or a call to `read()` from a file gives you the same data as before etc. so **each replayed execution is the same**. Note that this is a conceptual simplification: when the program is run again, a network socket is not _really_ created again in the Linux kernel network stack. But as far as the program being replayed is concerned, it does not know any better. All its "system calls" return the same results as before. 
+This means that during replay read/write from a network socket is exactly what it was during record, or a call to `read()` from a file gives you the same data as before etc. so **each replayed execution is the same**. Note that this is a conceptual simplification: when the program is run again, a network socket is not _really_ created again in the Linux kernel network stack. But as far as the program being replayed is concerned, it does not know any better. All its "system calls" return the same results as before.
 
 Linux provides some powerful APIs that allows  RR to implement this functionality. The [`ptrace(2)`](http://man7.org/linux/man-pages/man2/ptrace.2.html) API allows a controlling program (RR in this case) to trap all system calls made by a tracee program (the PHP interpreter in our case). During record phase, every time the PHP interpreter make a system call, RR records the results. During replay RR reads the trace log and injects the results of these system calls into the program being replayed. **This mean that a recorded execution trace of PHP interpreter on a particular PHP script can be replayed again and again at any point in the future.**
  
-This is of course a simplication of how RR works. RR has quite a few optimizations and tricks. For instance, by using the magic of `LD_PRELOAD`, RR can reduce the huge overhead of the `ptrace` API for syscall interception by injecting code into the tracee to create a _syscall buffer_. This syscall buffer allows some system calls to be recorded/replayed with lower overhead. RR also deals elegantly with multithreaded programs by using various CPU performance counters to record when exactly a thread was active and do the same scheduling during replay [3]. 
+This is of course a simplication of how RR works. RR has quite a few optimizations and tricks. For instance, by using the magic of `LD_PRELOAD`, RR can reduce the huge overhead of the `ptrace` API for syscall interception by injecting code into the tracee to create a _syscall buffer_. This syscall buffer allows some system calls to be recorded/replayed with lower overhead. RR also deals elegantly with multithreaded programs by using various CPU performance counters to record when exactly a thread was active and do the same scheduling during replay [3].
 
 Please consult RR resources for more details, this is just an overview and does not do full justice to the various techniques and optimizations used by RR to do performant record/replay.
 
 ### Reverse Execution in RR
 
-Till now we have been talking about record and replay. So where does reverse execution come into the picture? **Actually its the totally deterministic replay that makes "reverse" execution possible**. When you set a breakpoint (using GDB or GDB/MI) to anywhere _before_ the current CPU instruction, RR replays the program right from the beginning until it hits the breakpoint [4]. Since there is a guarantee that each replay will be exactly like the record, we can do this without worrying that the program will give different results when run again. This is somewhat of a simplification: to prevent RR from having to replay from the beginning (which would be very slow), RR maintains checkpoints in various parts of execution. This makes reverse execution performant.   
+Till now we have been talking about record and replay. So where does reverse execution come into the picture? **Actually its the totally deterministic replay that makes "reverse" execution possible**. When you set a breakpoint (using GDB or GDB/MI) to anywhere _before_ the current CPU instruction, RR replays the program right from the beginning until it hits the breakpoint [4]. Since there is a guarantee that each replay will be exactly like the record, we can do this without worrying that the program will give different results when run again. This is somewhat of a simplification: to prevent RR from having to replay from the beginning (which would be very slow), RR maintains checkpoints in various parts of execution. This makes reverse execution performant. 
 
+## Building a toy PHP debugger on top of GDB & RR
+
+In this section we will learn how to build a toy version of the Dontbug PHP debugger to illustrate some fundamental concepts. In the next section we will see how the Dontbug Debugger is actually implemented in its full complexity.
+
+The PHP interpreter provides various mechanisms to extend/enhance/improve its out-of-the-box functionality. One such mechanism is to build allow developers to build a _Zend Extension_. A [Zend Extension](https://wiki.php.net/internals/extensions) is an advanced way to extend/hook into PHP and is not be be confused with [PHP Extensions](http://php.net/manual/en/internals2.structure.php) which is the more common way to extend/improve/enhance PHP. Most of the time, users install PHP extensions on their installations. PHP extensions talk to SQL databases, popular libraries like LibXML2, bzip2, iconv, image manipulation libraries like imagemagick, GD etc. They serve as bridge between PHP code and native code. Zend Extensions on the other hand are more advanced plugins that allow you to hook deeply into the execution of the PHP interpreter itself. As an example, Zend Extensions can provide a call back function that will be called by the PHP interpreter every time a PHP statement is going to be executed (the statement handler callback) or a callback that will be called every time a PHP function will entered (function call begin handler) and so forth.
+
+Till now whenever we have talked about the Dontbug Debugger, we have meant the golang executable (`dontbug`) that sits between GDB and a PHP IDE. Actually the Dontbug Debugger **also consists of a custom Zend Extension (`dontbug.so`)** that is dynamically loaded by the PHP interpreter. The source code for the Zend Extension is in the `ext` subfolder of the github repository and it is written in C.
+
+At the core the the Dontbug Zend Extension implementation is the `dontbug_statement_handler()` callback function. Every time the PHP Interpreter is going to call a new PHP statement, it calls this function. Our main implementation of the PHP debugger is based around this function.
+
+We're going to understand the actual `dontbug_statement_handler()` function in the next section. For now lets understand a toy version:
+
+```c
+// This function is called before every PHP statement that is
+// about to be executed. This is a simplified/toy version.
+void dontbug_statement_handler(zend_op_array *op_array) {
+  zend_execute_data* execute_data = EG(current_execute_data);
+
+  if (!execute_data) {
+      return;
+  }
+
+  if (ZEND_USER_CODE(execute_data->func->type) && op_array->filename) {
+      char *filename = ZSTR_VAL(op_array->filename); // PHP script filename
+      int lineno = execute_data->opline->lineno;     // PHP script line number
+
+      return;  // master breakpoint position
+  }
+}
+```
+
+Don't worry about the actual mechanics of how we actually register this callback with PHP -- its done in a very standard way. Try to understand the function itself.
+
+The `op_array` is a structure that consists of the current set of PHP opcodes that are to be interpreted after the function returns. `zend_execute_data` is a structure that represents the current PHP stack entry. Every time a PHP function calls another PHP function a new `zend_execute_data` structure is allocated [5]. You can traverse the full PHP call stack by simply chasing `execute_data->prev_execute_data`.
+
+See the source code above. Now lets assume the "master breakpoint" is located in file `dontbug.c` on line 99. Given the above toy statement handler how can we implement `next` (also known as `Step Into`) sent to us by a PHP IDE? The answer is straightforward:
+- The PHP IDE sends the Dontbug Debugger i.e. the golang compiled executable (`dontbug`) a `step_into` dbgp command on TCP port 9000. In [dbgp protocol](https://xdebug.org/docs-dbgp.php) this looks like: `step_into -i 100` [6]
+- Remember that the PHP executable `/usr/bin/php` is additionally running with the Dontbug Zend Extension (`dontbug.so`) loaded. It is this shared object that has the `dontbug_statement_handler()` function defined in it. We now set a GDB breakpoint `b dontbug.c:99`. (Actually since we use GDB/MI to communicate with GDB, so it actually it looks like this `-break-insert --source dontbug.c --line 99`. But both forms are equivalent)
+- We issue a `continue` command to GDB. (In GDB/MI it looks like `-exec-continue`). We wait for execution to stop
+- Once the execution stops, we need to know which PHP script and PHP script line number we have reached so that the PHP IDE can highlight the appropriate line. So, we issue `-data-evaluate-expression filename` and `-data-evaluate-expression lineno` GDB/MI commands (equivalent GDB commands would be `print filename` and `print lineno`). Lets say the returned `filename` is "/home/sidk/testd/drupal/index.php" and `lineno` is 14
+- Finally Dontbug returns back XML to the PHP IDE that looks something like this:
+
+```xml
+<response xmlns="urn:debugger_protocol_v1" xmlns:xdebug="http://xdebug.org/dbgp/xdebug" command="step_into" transaction_id="100" status="break" reason="ok">
+		<xdebug:message filename="file:///home/sidk/testd/drupal/index.php" lineno="14"></xdebug:message>
+</response>
+```
+
+If you notice the use of the `xdebug` XML namespace for `<xdebug:message>` understand that it's nothing unusual. We're using the dbgp protocol that allows debuggers to add their own XML extensions for replies. The Xdebug debugger is a particular implementation of the dbgp protocol that is PHP focussed. In this case the Dontbug Debugger uses `<xdebug:message>` (instead of something like `<dontbug:message>`) because PHP IDE debuggers expect this specific element when an execution break happens.
+
+So we've implemented the ability to `step_into` using GDB/RR. How would be implement **reverse** Step Into? The answer is not difficult. First we have to realize that (currently) PHP Debuggers don't come with separate icons/buttons for forward step into and backward step into (or for that matter for other debugger buttons). So, we need to tell Dontbug to switch to reverse mode. This is accomplished by pressing `r + <enter>` on the dontbug prompt. When that happens the **same** steps as above are followed. The main differences is that we issue a `-exec-continue --reverse` command instead of a `-exec-continue` command. RR handles the reverse execution.
+
+So we've now been able to implement reverse `next` also!
+
+### Implementing Line Breakpoints
+
+Now we're going to implement PHP line breakpoints.
 
 [1] Dontbug uses the excellent golang library [cyrus-and/gdb](https://github.com/cyrus-and/gdb) to send GDB/MI commands to GDB
 
-[2] GDB internals make for very interesting reading. [Here](http://www.aosabook.org/en/gdb.html) is an excellent resource.
+[2] GDB internals make for very interesting reading. [Here](http://www.aosabook.org/en/gdb.html) is an excellent resource
 
-[3] Note that RR runs all programs (even if you have a multicore CPU) on one core only.
+[3] Note that RR runs all programs on one core only, even if you have a multicore CPU. Therefore RR supports concurrency but not parallelism
 
-[4] Its slightly more complicated: RR needs to hit the breakpoint as many times as possible and only take the last hit before it comes back to the current instruction. Because only that would be the correct "reverse" run.
+[4] Its slightly more complicated: RR needs to hit the breakpoint as many times as possible and only take the last hit before it comes back to the current instruction. Because only that would be the correct "reverse" run
+
+[5] This is a slight simplication: PHP functions can also call special C functions which are registered with the PHP interpreter. These "internal" functions also will get their own zend_execute_data structure as of PHP 7.0
+
+[6] The `-i` flag is a just a monotonically increasing sequence number required by the dbgp protocol so that each command can be uniquely referred to in the debug engine's response
