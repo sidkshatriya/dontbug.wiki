@@ -7,7 +7,7 @@ The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](h
 
 ## Introduction
 
-Dontbug is a **reversible debugger** for PHP. This means that Dontbug allows you to move backwards and forwards in time while executing PHP scripts. It provides the normal facilities you would expect from debuggers such as breakpoints, ability to inspect the call stack and variables, stepping in/out of code etc. The twist is that it provides these facilities in both forward and reverse debugging flavors. So "Step Over", for instance, can be done as both "Step Over Forwards" and "Step Over Backwards" in source code.
+Dontbug is a **reversible debugger** for PHP. This means that Dontbug allows you to move backwards and forwards in time while executing PHP scripts. It provides the normal facilities you would expect from debuggers such as breakpoints, ability to inspect the call stack and variables, stepping in/out of code etc. The twist is that it provides these facilities in both forward and reverse debugging flavors. So "step over", for instance, can be done as both "step over forwards" and "step over backwards" in PHP source code.
 
 Dontbug uses capabilities provided by [Mozilla/RR](http://rr-project.org/) to run execution forwards and backwards. But RR does not know anything about PHP. To RR, the PHP interpreter is just like any other program written in C/C++. Dontbug therefore needs to build upon the foundations provided by RR to "expose" a debugger backend to PHP IDE debuggers like Netbeans PHP, Eclipse PDT and PhpStorm etc.
 
