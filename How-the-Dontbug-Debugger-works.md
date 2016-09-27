@@ -104,7 +104,8 @@ See the source code above and locate the `return;` statement a.k.a the _master b
     xmlns:xdebug="http://xdebug.org/dbgp/xdebug"
     command="step_into" transaction_id="100"
     status="break" reason="ok">
-      <xdebug:message filename="file:///home/sidk/testd/drupal/index.php" lineno="14"></xdebug:message>
+      <xdebug:message filename="file:///home/sidk/testd/drupal/index.php" 
+          lineno="14"></xdebug:message>
 </response>
 ```
 
