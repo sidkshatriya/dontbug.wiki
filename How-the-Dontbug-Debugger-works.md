@@ -101,7 +101,8 @@ See the source code above and locate the `return;` statement a.k.a the _master b
 - Finally Dontbug returns back XML to the PHP IDE that looks something like this:
 
 ```xml
-<response xmlns="urn:debugger_protocol_v1" xmlns:xdebug="http://xdebug.org/dbgp/xdebug"
+<response xmlns="urn:debugger_protocol_v1" 
+    xmlns:xdebug="http://xdebug.org/dbgp/xdebug"
     command="step_into" transaction_id="100"
     status="break" reason="ok">
 		<xdebug:message filename="file:///home/sidk/testd/drupal/index.php" lineno="14"></xdebug:message>
