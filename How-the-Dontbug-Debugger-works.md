@@ -269,7 +269,7 @@ void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_d
 
 This code looks complicated but is actually quite simple; please read it. The function `dontbug_break_location()` is called by `dontbug_statement_handler()` function. Now strings in PHP are represented by the `zend_string` struct. Each [`zend_string`](https://github.com/php/php-src/blob/PHP-7.0.11/Zend/zend_types.h#L161) has a hash (calculated using the "Daniel J. Bernstein Times 33 with Addition" string hashing algorithm) which makes is easy to compare two strings for equality (assuming we don't have a hash collision, of course). In the above code, the variable `hash` represents the hash of the full path of the PHP file that is currently being interpreted and`lineno` is the line number of the current PHP file being interpreted.
 
-You will also notice that each PHP file in `/home/sidk/php-play` has its own `if/else` with `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
+You will also notice that each PHP file in `/home/sidk/php-play` has its own `if/else/else if` with a `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
 
 ```c
 // dontbug_break.c
@@ -291,11 +291,8 @@ b dontbug_break.c:56 if lineno == 333
 ```
 
 Elaborating, this is the breakpoint setting workflow:
-- PHP IDE sends dbgp command [`breakpoint_set`](https://xdebug.org/docs-dbgp.php#id44) that looks like this
-```
-breakpoint_set -i 33 -t line -f file:///home/sidk/php-play/tst.php -n 333
-```
-- Dontbug looks up source line number at which `return; //### /home/sidk/php-play/tst.php` is mentioned in a golang `map[string]int`. This map that is prepared in advance by processing the `dontbug_break.c` file
+- PHP IDE sends dbgp command [`breakpoint_set`](https://xdebug.org/docs-dbgp.php#id44) that looks like  `breakpoint_set -i 33 -t line -f file:///home/sidk/php-play/tst.php -n 333`
+- Dontbug looks up source line number at which `return; //### /home/sidk/php-play/tst.php` is mentioned in a golang `map[string]int`. This map is prepared in advance by processing the `dontbug_break.c` file (very early during `dontbug replay`) 
 - Dontbug places the breakpoint using GDB/MI
 - In the future, whenever this breakpoint is hit while running forward/backward, Dontbug returns the appropriate XML back to the PHP IDE
 
