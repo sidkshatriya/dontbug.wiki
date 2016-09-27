@@ -155,9 +155,178 @@ So in summary, in the full Dontbug implementation, we call into Xdebug code (via
 
 ## Implementing Debugger Functionalities
 
-In this section we will cover how things are actually implemented in the Dontbug debugger. We are no longer talking about the toy implementation.
+In this section we look at how things are actually implemented in the Dontbug debugger. We are no longer talking about the toy implementation.
+
+This is the full `dontbug_statement_handler()` function. Please look at this function carefully. There are some new things here but everything will be explained.
+
+```c
+void dontbug_statement_handler(zend_op_array *op_array) {
+    zend_execute_data* execute_data = EG(current_execute_data);
+
+    if (!execute_data) {
+        return;
+    }
+
+    if (ZEND_USER_CODE(execute_data->func->type) && op_array->filename) {
+        // Here just for gdb purposes
+        char *filename = ZSTR_VAL(op_array->filename);
+        // php line number
+        int lineno = execute_data->opline->lineno;
+
+        // stack depth
+        // XG is the macro for the xdebug globals variable
+        // XG(level) is equivalent to xdebug_globals.level
+        unsigned long level = XG(level);
+
+        // level related breakpoints
+        dontbug_level_location(level, filename, lineno); /* IMPORTANT */
+
+        // Pass the zend_string and not the cstring
+        dontbug_break_location(op_array->filename, execute_data, lineno, level);
+
+        return;  // master breakpoint position
+    }
+}
+```
 
 ### Implementing Line breakpoints
+
+Let's understand how Dontbug implements line breakpoints with an example. Say you have a PHP project with PHP files within the `/home/sidk/php-play` folder. Assume that the PHP files don't `include()` or `require()` any PHP files outside this directory. In other words, the `/home/sidk/php-play` folder is the "PHP source root directory" (see `dontbug record --help` for more details on PHP source directories).
+
+Furthermore, assume that the `php-play` directory contains the following PHP files:
+
+```
+/home/sidk/php-play/new/print.php
+/home/sidk/php-play/new/list.php
+/home/sidk/php-play/index.php
+/home/sidk/php-play/tst.php
+/home/sidk/php-play/print.php
+/home/sidk/php-play/test.php
+/home/sidk/php-play/foobar.php
+/home/sidk/php-play/another.php
+/home/sidk/php-play/phpinfo.php
+```
+
+So if we run this project (with `index.php` as the initial PHP file), the PHP interpreter may need to interpret any of these PHP files, depending on how these files call each other. Now, if we wish to debug this project in PHP IDE like PhpStorm, Dontbug should allow breakpoints to be placed in any of these files.
+
+To accomplish this requirement, when we do `dontbug record /home/sidk/php-play`, Dontbug compiles the `dontbug.so` Zend extension whose source code is the `ext/dontbug` folder of the github repo along with some dynamically generated C code which is **specific** to the `/home/sidk/php-play` project. Here is an excerpt of the generated code:
+
+```c
+// file dontbug_break.c
+void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_data, int lineno, unsigned long level) {
+    zend_ulong hash = zfilename->h;
+    char *filename = ZSTR_VAL(zfilename);
+
+    if (hash == Z_UL(15356533969297793014)) {
+        // hash == 15356533969297793014
+        return; //### /home/sidk/php-play/test.php
+    } else if (hash < Z_UL(15356533969297793014)) {
+        if (hash == Z_UL(13944496156718642123)) {
+            // hash == 13944496156718642123
+            return; //### /home/sidk/php-play/new/list.php
+        } else if (hash < Z_UL(13944496156718642123)) {
+            // hash == 10514725896023383951
+            return; //### /home/sidk/php-play/foobar.php
+        } else {
+            if (hash == Z_UL(14936857711330785703)) {
+                // hash == 14936857711330785703
+                return; //### /home/sidk/php-play/another.php
+            } else {
+                // hash == 14959553872593471658
+                return; //### /home/sidk/php-play/phpinfo.php
+            }
+        }
+    } else {
+        if (hash == Z_UL(17446521398817570172)) {
+            // hash == 17446521398817570172
+            return; //### /home/sidk/php-play/new/print.php
+        } else if (hash < Z_UL(17446521398817570172)) {
+            // hash == 17235116854503738705
+            return; //### /home/sidk/php-play/tst.php
+        } else {
+            if (hash == Z_UL(17926887926721582222)) {
+                // hash == 17926887926721582222
+                return; //### /home/sidk/php-play/index.php
+            } else {
+                // hash == 17926897948860496515
+                return; //### /home/sidk/php-play/print.php
+            }
+        }
+    }
+}
+```
+
+This code looks complicated but is actually quite simple; please read it. The function `dontbug_break_location()` is called by `dontbug_statement_handler()` function. Now strings in PHP are represented by the `zend_string` struct. Each [`zend_string`](https://github.com/php/php-src/blob/PHP-7.0.11/Zend/zend_types.h#L161) has a hash (calculated using the "Daniel J. Bernstein Times 33 with Addition" string hashing algorithm) which makes is easy to compare two strings for equality (assuming we don't have a hash collision, of course). In the above code, the variable `hash` represents the hash of the full path of the PHP file that is currently being interpreted and`lineno` is the line number of the current PHP file being interpreted.
+
+You will also notice that each PHP file in `/home/sidk/php-play` has its own `if/else` with `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
+
+```
+// dontbug_break.c
+// Assume the code has the source line numbers as indicated in the comments
+...
+...
+/*line 54*/        } else if (hash < Z_UL(17446521398817570172)) {
+/*line 55*/            // hash == 17235116854503738705
+/*line 56*/            return; //### /home/sidk/php-play/tst.php
+/*line 57*/        } else {
+...
+...
+```
+
+**So if we want to place a breakpoint in file `tst.php` line 333** we can place the following breakpoint using GDB:
+
+```
+b dontbug_break.c:56 if lineno == 333
+```
+
+Elaborating, this is the breakpoint setting workflow:
+- PHP IDE sends dbgp command [`breakpoint_set`](https://xdebug.org/docs-dbgp.php#id44) that looks like this
+```
+breakpoint_set -i 33 -t line -f file:///home/sidk/php-play/tst.php -n 333
+```
+- Dontbug looks up source line number at which `return; //### /home/sidk/php-play/tst.php` is mentioned in a golang `map[string]int`. This map that is prepared in advance by processing the `dontbug_break.c` file
+- Dontbug places the breakpoint using GDB/MI
+- In the future, whenever this breakpoint is hit while running forward/backward, Dontbug returns the appropriate XML back to the PHP IDE
+
+This approach has many advantages over the naive approach discussed earlier:
+- No function needs to be executed (e.g. the `strcmp` function that needed to be executed in the conditional breakpoint in the naive approach)
+- If PHP is not interpreting `tst.php`, the `else if` statement (line 54 onwards) is never true and GDB does not even need to evaluate the conditional breakpoint placed on line 56 (thus saving us from the killing performance hit of a conditional breakpoint).
+
+Look at `dontbug_break_location()`. At each C code indentation level you only have a single `if` and `else` (with a single `else if` sometimes). Inside the `if/else/else` if you have you will have a nested `if/else if/else`. **This generated code is structured as a binary search for a matching`hash`**. Because its a binary search its extremely fast and this approach can scale.
+
+Consider this: A vanilla Dupal 8 install has ~9000 PHP files. Lets say the Drupal PHP source is at `/home/sidk/testd/drupal82`. When we do `drupal record /home/sidk/testd/drupal82` we generate a file `dontbug_break.c` which has a huge `dontbug_break_location()` function in `dontbug_break.c`. This generated function is approximately 36000 lines of C code long!
+
+```
+void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_data, int lineno, unsigned long level) {
+    zend_ulong hash = zfilename->h;
+    char *filename = ZSTR_VAL(zfilename);
+
+    if (hash == Z_UL(13945946094730388462)) {
+        // hash == 13945946094730388462
+        return; //### /home/sidk/testd/drupal82/core/lib/Drupal/Core/Theme/ActiveTheme.php
+    } else if (hash < Z_UL(13945946094730388462)) {
+        if (hash == Z_UL(11634453371230061943)) {
+            // hash == 11634453371230061943
+            return; //### /home/sidk/testd/drupal82/vendor/phpunit/phpunit/src/Framework/Constraint/Attribute.php
+        } else if (hash < Z_UL(11634453371230061943)) {
+            if (hash == Z_UL(10424772969510268645)) {
+                // hash == 10424772969510268645
+                return; //### /home/sidk/testd/drupal82/core/modules/taxonomy/src/Tests/Views/TaxonomyRelationshipTest.php
+            } else if (hash < Z_UL(10424772969510268645)) {
+                if (hash == Z_UL(9809122038075710629)) {
+                    // hash == 9809122038075710629
+                    return; //### /home/sidk/testd/drupal82/core/modules/system/tests/modules/keyvalue_test/keyvalue_test.module
+                } else if (hash < Z_UL(9809122038075710629)) {
+...
+...
+...
+```
+
+But traversing `dontbug_break_location()` function (which is placed in `dontbug.so`) when `/usr/bin/php` runs is extremely fast. In the worst case you would need to evaluate approximately log2(9000) or approx 14 `if` statements (which is hardly anything).
+
+The `dontbug_break_location()` function is generated automatically behind the scenes and gives Dontbug the ability to add breakpoints in C code that maps back to line breakpoints in PHP scripts!
+
+Another interesting thing about `dontbug_break_location()` is that you always end up in a `return;` statement and nothing useful is done by the function (except serve as a source code "bed" where you can place breakpoints via GDB/MI). So we must always compile the `dontbug.so` Zend extension as `-g -O0` i.e. with debugging information and without any optimizations. If we applied optimizations, the C compilation would probably remove most of the code in `dontbug_break_location()` as dead code (code that does not accomplish anything useful).
 
 ### Implementing Step Over
 
