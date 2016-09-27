@@ -5,6 +5,17 @@ The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](h
 - If you just want to _use_ dontbug for its (awesome) reverse debugging abilities you _dont_ need to read this document
 - If you're planning to contribute to Dontbug development or are just curious about how Dontbug gets the job done, please read how to [_use_](https://github.com/sidkshatriya/dontbug/blob/master/README.md) Dontbug first and then come back to this document
 
+### Table of Contents
+- [Introduction](#introduction)
+ - [Roadmap to the Rest of the Document](#roadmap-to-the-rest-of-the-document)
+- [How RR works (Briefly)](#how-rr-works-briefly)
+ - [Reverse Execution in RR](#reverse-execution-in-rr)
+- [Building a toy debugger on top of GDB & RR](#building-a-toy-php-debugger-on-top-of-gdb--rr)
+ - [Implementing Line Breakpoints](#implementing-line-breakpoints)
+ - [Getting the value of variables and inspecting the call stack](#getting-the-value-of-variables-and-inspecting-the-call-stack)
+- [Implementing Debugger Functionalties](#implementing-debugger-functionalities)
+ - [Implementing Line Breakpoints](#implementing-line-breakpoints-1)
+
 ## Introduction
 
 Dontbug is a **reversible debugger** for PHP. This means that Dontbug allows you to move backwards and forwards in time while executing PHP scripts. It provides the normal facilities you would expect from debuggers such as breakpoints, ability to inspect the call stack and variables, stepping in/out of code etc. The twist is that it provides these facilities in both forward and reverse debugging flavors. So "step over", for instance, can be done as both "step over forwards" and "step over backwards" in PHP source code.
@@ -13,7 +24,7 @@ Dontbug uses capabilities provided by [Mozilla/RR](http://rr-project.org/) to ru
 
 How exactly this happens is something that is the subject of this document.
  
- But for now, as a first approximation, think of Dontbug as a program that sits between RR and the PHP IDE. Here is what happens when you debug a PHP script using Dontbug (this corresponds to what happens during `dontbug replay`):
+But for now, as a first approximation, think of Dontbug as a program that sits between RR and the PHP IDE. Here is what happens when you debug a PHP script using Dontbug (this corresponds to what happens during `dontbug replay`):
  
  ```
  PHP IDE <---> Dontbug <---> GDB C/C++ Debugger <---> RR <---> PHP Interpreter
@@ -35,9 +46,9 @@ Now may be a good time to take a detour and understand how Mozilla/RR record/rep
  
 ### Roadmap to the rest of the document
 
-- In **How RR Works** section there is a brief summary on how RR works
-- In **Toy implementation of a PHP debugger** we will understand how to build a toy version of the dontbug PHP debugger on top of GDB/RR
-- In **Implementing Debugger Functionalities** we will learn how Dontbug provides all the _basic_ functionalities of a normal debugger. You will also learn how Xdebug works alongside Dontbug
+- In [How RR Works](#how-rr-works-briefly) section there is a brief summary on how RR works
+- In [Toy implementation of a PHP debugger](#building-a-toy-php-debugger-on-top-of-gdb--rr) we will understand how to build a toy version of the dontbug PHP debugger on top of GDB/RR
+- In [Implementing Debugger Functionalities](#implementing-debugger-functionalities) we will learn how Dontbug provides all the functionalities of a normal debugger. You will also learn how Xdebug works alongside Dontbug
  
 ## How RR Works (Briefly)
  
