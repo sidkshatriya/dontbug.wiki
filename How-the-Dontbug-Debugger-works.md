@@ -1,6 +1,6 @@
 **(_Draft_)**
 
-The Dontbug debugger is a reversible debugger for PHP. Please see the [README](https://github.com/sidkshatriya/dontbug/blob/master/README.md) for an overview of its capabilities. This document is a technical overview of how the Dontbug Debugger actually _works_. 
+The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](https://github.com/sidkshatriya/dontbug/blob/master/README.md) for an overview of its capabilities. This document is a technical overview of how the Dontbug Debugger actually _works_.
 
 - If you just want to _use_ dontbug for its (awesome) reverse debugging abilities you _dont_ need to read this document
 - If you're planning to contribute to Dontbug development or are just curious about how Dontbug gets the job done, please read how to [_use_](https://github.com/sidkshatriya/dontbug/blob/master/README.md) Dontbug first and then come back to this document
@@ -115,7 +115,52 @@ So we've implemented the ability to `step_into` using GDB/RR. How would be imple
 
 ### Implementing Line Breakpoints
 
-Now we're going to implement PHP line breakpoints.
+We've been able to implement `next` and `back` on top of GDB/RR. Given the above `dontbug_statement_handler()` function, how can we implement breakpoints in PHP scripts? i.e. If, for example, we have a script `cat.php` and we want a breakpoint on line `30` of that file?
+
+A naive way might be to set the following breakpoint in GDB (the equivalent GDB/MI syntax is slightly different and not provided from now on for brevity):
+
+```
+b dontbug.c:99 if strcmp(filename, "full-path-to/cat.php) == 0 && lineno == 30
+```
+(Here `filename` and `lineno` are local variables in C-code)
+
+In other words we create a conditional breakpoint. This approach is unviable. The main problem is that its going to be be quite slow. Every time a PHP statement is going to be executed, the CPU is going to have to execute a `strcmp()`. RR also does not behave nicely when conditional breakpoints involve executing functions (though this may have been a transient issue that has now been fixed).
+
+In summary, while this is a theoretically sound approach, we'll need to take a better approach in the actual Dontbug implementation.
+
+### Getting the value of variables and inspecting the call stack
+
+The dgbp protocol allows the debugger to ask the debugger engine things like:
+
+- What are the currently defined local variables and their values? (These correspond to the dbgp commands [`context_get`](https://xdebug.org/docs-dbgp.php#context-get), [`context_names`](https://xdebug.org/docs-dbgp.php#context-names), [`property_get`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value), [`property_value`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value))
+- How deep is the current call? What does the current call stack look like? (These corresponds to the [`stack_depth`](https://xdebug.org/docs-dbgp.php#stack-depth), [`stack_get`](https://xdebug.org/docs-dbgp.php#stack-get) dbgp commands)
+
+You will notice that we have not listed [`property_set`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value). Since Dontbug (via RR) replays a recorded trace, you cannot persistently modify a PHP variable value in the debugger. **All variables (and "state") in the PHP script are read-only** as far as the debugger is concerned. This limitation is fundamental in the current record/replay architecture. Therefore, there is no hope in being able to implement `property_set` and we omit it. In practice, not being able to change a PHP variable on the fly during debugging is not such a big limitation as we rarely need to do that.
+
+Coming back to the central question: How would we implement the various dbgp commands above? The answer is: **through RR diversion sessions**. RR diversion sessions allow you to call arbitrary functions defined in the tracee program codebase. These functions are executed in a `fork()` session so they don't interfere with the program being replayed.
+
+The PHP interpreter supports eval in which you can evaluate any PHP expression. An interesting eval type function is the [`zend_eval_stringl`](https://github.com/php/php-src/blob/PHP-7.0.11/Zend/zend_execute_API.c#L1104) function that will PHP evaluate a string. So if we want to get the value of a specific variable `$foo` in a diversion session in RR we can execute `print zend_eval_stringl("$foo", ...)` in GDB [7]. To get the stack trace we can call the PHP function `debug_backtrace()` via `zend_eval_stringl`. If you think an eval is unnecessarily "heavy-handed" for this task, know that we can call *any* C-function in the PHP interpreter code base. We can even create helper C-functions in the Dontbug Zend Extension to implement `property_get`, `stack_get` that we can subsequently call in diversion sessions.
+
+So here is the approach we could take:
+- Implement helper functions in C corresponding to `property_get`, `stack_get` in the Dontbug Zend Extension using the Zend Interpreter. Program these helper functions in such a way that they return XML responses in the form of null terminated `char` strings so that GDB/MI picks it up and passes it on to Dontbug
+- When the PHP IDE sends the dbgp commands to Dontbug, execute the corresponding helper function in a RR diversion session. These diversion sessions will execute in a `fork()` and will have the correct PHP state  they need to at that stage of execution. The `fork()` takes place from wherever the replayed program is currently paused at in GDB.
+
+This is a viable approach and during initial experiments, Dontbug was to be implemented like this. **But this naive approach is actually quite ardous**. Now `property_get`, `stack_get`, `property_value` etc. all have quite complicated XML schemas and would need to be implemented from scratch by calling the appropriate PHP Interpreter API. But the Xdebug codebase already implements all the dbpgp commands like `property_get`, `property_value`, `stack_get` etc!
+
+**Idea: What if the Xdebug codebase was available to called by Dontbug whenever it wants?**
+
+This is what we do in the current Dontbug implementation: when `dontbug record` happens, we make sure the Xdebug Zend extension (`xdebug.so`) is loaded. However, there **are no breakpoints set** during the record process so its as if we're running without a PHP debugger. At every point in time during recording, Xdebug maintains the appropriate data structures in its local and global variables but its services **are never required**. During replay we **can** call Xdebug functions in RR diversion sessions. We can do that because `xdebug.so` was part of the recording and so has got the appropriate global and init state locked into the recording.
+
+## Implementing Debugger Functionalities
+
+In this section we will cover how things are actually implemented in the Dontbug debugger. We are no longer talking about the toy implementation.
+
+### Implementing Line breakpoints
+
+### Implementing Step Over
+
+### Getting the value of variables and inspecting the call stack
+
 
 [1] Dontbug uses the excellent golang library [cyrus-and/gdb](https://github.com/cyrus-and/gdb) to send GDB/MI commands to GDB
 
@@ -128,3 +173,5 @@ Now we're going to implement PHP line breakpoints.
 [5] This is a slight simplication: PHP functions can also call special C functions which are registered with the PHP interpreter. These "internal" functions also will get their own zend_execute_data structure as of PHP 7.0
 
 [6] The `-i` flag is a just a monotonically increasing sequence number required by the dbgp protocol so that each command can be uniquely referred to in the debug engine's response
+
+[7] In practice, we would _not_ call `zend_eval_stringl` directly from GDB but we would create a helper function in the Dontbug Zend extension code which would setup all the required arguments before calling `zend_eval_stringl` but the concept remains the same.
