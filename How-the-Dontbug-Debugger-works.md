@@ -179,7 +179,7 @@ void dontbug_statement_handler(zend_op_array *op_array) {
         unsigned long level = XG(level);
 
         // level related breakpoints
-        dontbug_level_location(level, filename, lineno); /* IMPORTANT */
+        dontbug_level_location(level, filename, lineno);
 
         // Pass the zend_string and not the cstring
         dontbug_break_location(op_array->filename, execute_data, lineno, level);
@@ -195,7 +195,7 @@ Let's understand how Dontbug implements line breakpoints with an example. Say yo
 
 Furthermore, assume that the `php-play` directory contains the following PHP files:
 
-```
+```bash
 /home/sidk/php-play/new/print.php
 /home/sidk/php-play/new/list.php
 /home/sidk/php-play/index.php
@@ -260,7 +260,7 @@ This code looks complicated but is actually quite simple; please read it. The fu
 
 You will also notice that each PHP file in `/home/sidk/php-play` has its own `if/else` with `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
 
-```
+```c
 // dontbug_break.c
 // Assume the code has the source line numbers as indicated in the comments
 ...
@@ -289,14 +289,14 @@ breakpoint_set -i 33 -t line -f file:///home/sidk/php-play/tst.php -n 333
 - In the future, whenever this breakpoint is hit while running forward/backward, Dontbug returns the appropriate XML back to the PHP IDE
 
 This approach has many advantages over the naive approach discussed earlier:
-- No function needs to be executed (e.g. the `strcmp` function that needed to be executed in the conditional breakpoint in the naive approach)
+- No function needs to be executed (e.g. the `strcmp` function that needed to be executed in the conditional breakpoint in the [naive approach](#implementing-line-breakpoints))
 - If PHP is not interpreting `tst.php`, the `else if` statement (line 54 onwards) is never true and GDB does not even need to evaluate the conditional breakpoint placed on line 56 (thus saving us from the killing performance hit of a conditional breakpoint).
 
 Look at `dontbug_break_location()`. At each C code indentation level you only have a single `if` and `else` (with a single `else if` sometimes). Inside the `if/else/else` if you have you will have a nested `if/else if/else`. **This generated code is structured as a binary search for a matching`hash`**. Because its a binary search its extremely fast and this approach can scale.
 
 Consider this: A vanilla Dupal 8 install has ~9000 PHP files. Lets say the Drupal PHP source is at `/home/sidk/testd/drupal82`. When we do `drupal record /home/sidk/testd/drupal82` we generate a file `dontbug_break.c` which has a huge `dontbug_break_location()` function in `dontbug_break.c`. This generated function is approximately 36000 lines of C code long!
 
-```
+```c
 void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_data, int lineno, unsigned long level) {
     zend_ulong hash = zfilename->h;
     char *filename = ZSTR_VAL(zfilename);
