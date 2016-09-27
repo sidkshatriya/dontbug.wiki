@@ -145,11 +145,13 @@ So here is the approach we could take:
 - Implement helper functions in C corresponding to `property_get`, `stack_get` in the Dontbug Zend Extension using the Zend API. Program these helper functions in such a way that they return dbgp XML strings so that GDB/MI picks it up and passes it onto Dontbug
 - When the PHP IDE sends the dbgp commands to Dontbug, execute the corresponding helper function in a RR diversion session. These diversion sessions will execute in a `fork()` and will have the correct PHP state  they need to at that stage of execution. The `fork()` takes place from wherever the replayed program is currently paused at in GDB.
 
-This is a viable approach and during initial experiments, Dontbug was to be implemented like this. **But this naive approach is actually quite ardous**. Now `property_get`, `stack_get`, `property_value` etc. all have quite complicated XML schemas and would need to be implemented from scratch by calling the appropriate PHP Interpreter API. But the Xdebug codebase already implements all the dbpgp commands like `property_get`, `property_value`, `stack_get` etc!
+This _is_ a viable approach and during initial experiments, Dontbug was to be implemented like this. **But this naive approach is actually quite ardous**. Now `property_get`, `stack_get`, `property_value` etc. all have quite complicated XML schemas and would need to be implemented from scratch by calling the appropriate PHP Interpreter API. But the Xdebug codebase already implements all the dbpgp commands like `property_get`, `property_value`, `stack_get` !!
 
 **Idea: What if the Xdebug codebase was available to called by Dontbug whenever it wants?**
 
 This is what we do in the current Dontbug implementation: when `dontbug record` happens, we make sure the Xdebug Zend extension (`xdebug.so`) is loaded. However, there **are no breakpoints set** during the record process so its as if we're running without a PHP debugger. At every point in time during recording, Xdebug maintains the appropriate data structures in its local and global variables but its services **are never required**. During replay we **can call Xdebug functions in RR diversion sessions**. We can do that because `xdebug.so` was part of the recording and therefore has got the appropriate global and init state locked into the recording.
+
+So in summary, in the full Dontbug implementation, we call into Xdebug code (via RR Diversion sessions) **to implement functionality that needs us to get the value of PHP variables or inspect the call stack**. When it comes to breakpoints and script forward/reverse execution we use GDB/RR in the manner described already. Note that we *cannot* use Xdebug breakpoint functionality by calling Xdebug code in diversion sessions because the execution has already been recorded in advance and the whole recorded session is read-only anyways.
 
 ## Implementing Debugger Functionalities
 
