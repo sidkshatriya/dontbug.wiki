@@ -15,6 +15,9 @@ The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](h
  - [Getting the value of variables and inspecting the call stack](#getting-the-value-of-variables-and-inspecting-the-call-stack)
 - [Implementing Debugger Functionalties](#implementing-debugger-functionalities)
  - [Implementing Line Breakpoints](#implementing-line-breakpoints-1)
+ - [Implementing Step Over and Step Out](#implementing-step-over-and-step-out)
+    - [Implementation of Step Over](#implementation-of-step-over)
+    - [Implementation of Step Out](#implementation-of-step-out)
 
 ## Introduction
 
@@ -450,7 +453,7 @@ In the above code snippet, we simply obtain the current call stack level by acce
 
 Incidently, Xdebug is also a Zend Extension. The Xdebug Zend Extension is activated before Dontbug and so its statement call handler (the equivalent of `dontbug_statement_handler()` is always called before Dontbug's), so `level` should have the appropriate and upto date stack depth value in it.
 
-Once we have the stack depth available in the `level` variable, we call the `dontbug_level_location()` function which is where we place some breakpoints (in the same vein as on `dontbug_break_location()`). This function looks like:
+Once we have the stack depth available in the `level` variable, we call the `dontbug_level_location()` function which is where we place some breakpoints (in the same vein as we do in `dontbug_break_location()`). This function looks like:
 
  ```c
  // dontbug_break.c
@@ -524,9 +527,8 @@ Some finer points on `dontbug_level_location()` implementation:
 - Implicit in the construction of the `dontbug_level_location()` is that the stack won't be deeper than 128 levels. This is more than enough for most programs. You may change that by adding the configuration `max-stack-depth: 256` (or any other integer) in the `$HOME/.dontbug.yaml` configuration file
 - Unlike the `dontbug_break_location()` function where we calculated that a breakpoint in a Drupal PHP installation would result in ~14 `if` statements being evaluated in the worst case, the overhead of going through `dontbug_level_location()` is fixed at 128 `if` statements. But this is not a problem for interpreter performance during record/replay, because, unlike the binary search like structure of `dontbug_break_location()` in which we're jumping around non-determinately in code, this is more or less straight line code<sup>[8](#foot8)</sup>.
 
-#### Step Out
-
-We can quickly understand step-out as its similar to step-over. Unlike step-over in which the call stack level must remain the same or decrease, in step-out the call stack depth must **strictly** decrease. This makes sense: we want to exit the current function which will lead to the reduction of the stack depth by 1.
+#### Implementation of Step Out
+We can quickly understand step-out as it's similar to step-over. Unlike step-over in which the call stack level must remain the same or decrease, in step-out the call stack depth must **strictly** decrease. This makes sense: we want to exit the current function which will lead to the reduction of the stack depth by 1.
 
 So if we're on call stack level `5` and we want to do a **step-over** we're going to place a breakpoint inside the `if (level <= 5) {` statement (as we saw above). But if we want to do a **step-out** the stack level needs to be `< 5` after the step-out. So we place a breakpoint inside the `if (level <= 4) {` statement in the `dontbug_level_location()` function. **In other words, if we are at stack depth `x`, the step-out constraint will be `<= x - 1`.**
 
