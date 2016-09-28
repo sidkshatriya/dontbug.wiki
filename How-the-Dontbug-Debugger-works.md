@@ -11,6 +11,7 @@ The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](h
 - [How RR works (Briefly)](#how-rr-works-briefly)
  - [Reverse Execution in RR](#reverse-execution-in-rr)
 - [Building a toy debugger on top of GDB & RR](#building-a-toy-php-debugger-on-top-of-gdb--rr)
+ - [Preliminaries and Implementing Step Into](#preliminaries-and-implementing-step-into)
  - [Implementing Line Breakpoints](#implementing-line-breakpoints)
  - [Getting the value of variables and inspecting the call stack](#getting-the-value-of-variables-and-inspecting-the-call-stack)
 - [Implementing Debugger Functionalties](#implementing-debugger-functionalities)
@@ -73,6 +74,7 @@ Till now we have been talking about record and replay. So where does _reverse ex
 
 ## Building a toy PHP debugger on top of GDB & RR
 
+### Preliminaries and Implementing Step Into
 In this section we will learn how to build a toy version of the Dontbug PHP debugger to illustrate some fundamental concepts. In the next section we will see how the Dontbug Debugger is actually implemented in its full complexity.
 
 The PHP interpreter provides various mechanisms to extend/enhance/improve its out-of-the-box functionality. One such mechanism is to allow developers to build a _Zend Extension_. A [Zend Extension](https://wiki.php.net/internals/extensions) is an advanced way to extend/hook into PHP and should not be confused with [PHP Extensions](http://php.net/manual/en/internals2.structure.php) which is the more common way to extend/improve/enhance PHP. Most of the time, users install PHP extensions on their installations. PHP extensions talk to SQL databases, popular libraries like LibXML2, bzip2, iconv, image manipulation libraries like imagemagick, GD etc. PHP Extensions serve as bridge between PHP and native code. Zend Extensions on the other hand are more advanced "plugins" that allow you to hook deeply into the execution of the PHP interpreter itself. As an example, Zend Extensions can provide a callback function that will be called by the PHP interpreter every time a PHP statement is going to be executed (the statement handler callback) or a callback that will be called every time a PHP function is entered (function call begin handler) and so forth.
