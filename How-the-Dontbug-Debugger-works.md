@@ -7,7 +7,7 @@ The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](h
 
 ### Table of Contents
 - [Introduction](#introduction)
- - [Roadmap to the Rest of the Document](#roadmap-to-the-rest-of-the-document)
+ - [Roadmap](#roadmap)
 - [How RR works (Briefly)](#how-rr-works-briefly)
  - [Reverse Execution in RR](#reverse-execution-in-rr)
 - [Building a toy debugger on top of GDB & RR](#building-a-toy-php-debugger-on-top-of-gdb--rr)
@@ -48,12 +48,11 @@ Dontbug also uses some facilities provided by the [Xdebug](https://xdebug.org) d
  
 Now may be a good time to take a detour and understand how Mozilla/RR record/replay execution works. It will help you understand how Dontbug works on a more fundamental level. The RR project [homepage](http://rr-project.org) has some great videos on how RR works and how to use it. There is a fantastic [presentation](https://mozilla.github.io/rr/rr.html) on RR that should be not be missed. Once you come back, we will look at Dontbug in detail. There is a brief overview of how RR works also below, if you just want to read that.
  
-### Roadmap to the rest of the document
-
+### Roadmap
 - In [How RR Works](#how-rr-works-briefly) section there is a brief summary on how RR works
 - In [Toy implementation of a PHP debugger](#building-a-toy-php-debugger-on-top-of-gdb--rr) we will understand how to build a toy version of the Dontbug PHP debugger on top of GDB/RR
-- In [Implementing Debugger Functionalities](#implementing-debugger-functionalities) we will learn how Dontbug provides all the functionalities of a normal debugger. You will also learn how Xdebug works alongside Dontbug
- 
+- In [Implementing Debugger Functionalities](#implementing-debugger-functionalities) we will learn how Dontbug is currently implemented and how it provides all the functionalities of a normal debugger.
+
 ## How RR Works (Briefly)
  
 RR is a record and replay framework. RR allows you to the record the execution of arbitrary programs. Later, you can replay the same program and obtain _exactly_ the same results as before. If you have a mathematical function e.g. `sin(x)` or `fibonacci(x)` you don't need to do anything special: Running the function again on the same input will give you exactly the same result. Alas, most functions are not so well behaved: they read or write from network sockets or from arbitrary files or devices or use random numbers or ask the `time()`. They can (and usually do) give different results every time they execute. Making recorded executions exactly the same during future execution (for even non-deterministic code) is the core ability of RR.
