@@ -73,10 +73,9 @@ Please consult RR resources for more details, this is just an overview and does 
 Till now we have been talking about record and replay. So where does _reverse execution_ come into the picture? **Actually it's the totally deterministic replay that makes reverse execution possible**. When you set a breakpoint (using GDB) to anywhere _before_ the current line of code, RR replays the program right from the beginning until it hits the breakpoint<sup>[4](#foot4)</sup>. Since there is a guarantee that each replay will be exactly like the record, we can do this without worrying that the program will give different results when run again. This is somewhat of a simplification: to prevent RR from having to replay from the beginning (which would be very slow), RR maintains checkpoints at various points of time of execution of the tracee. RR can start running the tracee from these checkpoints instead of the beginning. This makes reverse execution performant. 
 
 ## Building a toy PHP debugger on top of GDB & RR
-
-### Preliminaries and Implementing Step Into
 In this section we will learn how to build a toy version of the Dontbug PHP debugger to illustrate some fundamental concepts. In the next section we will see how the Dontbug Debugger is actually implemented in its full complexity.
 
+### Preliminaries and Implementing Step Into
 The PHP interpreter provides various mechanisms to extend/enhance/improve its out-of-the-box functionality. One such mechanism is to allow developers to build a _Zend Extension_. A [Zend Extension](https://wiki.php.net/internals/extensions) is an advanced way to extend/hook into PHP and should not be confused with [PHP Extensions](http://php.net/manual/en/internals2.structure.php) which is the more common way to extend/improve/enhance PHP. Most of the time, users install PHP extensions on their installations. PHP extensions talk to SQL databases, popular libraries like LibXML2, bzip2, iconv, image manipulation libraries like imagemagick, GD etc. PHP Extensions serve as bridge between PHP and native code. Zend Extensions on the other hand are more advanced "plugins" that allow you to hook deeply into the execution of the PHP interpreter itself. As an example, Zend Extensions can provide a callback function that will be called by the PHP interpreter every time a PHP statement is going to be executed (the statement handler callback) or a callback that will be called every time a PHP function is entered (function call begin handler) and so forth.
 
 Till now whenever we have talked about the Dontbug Debugger, we have meant the golang executable (`dontbug`) that sits between GDB and a PHP IDE. Actually the Dontbug Debugger **also consists of a custom Zend Extension (`dontbug.so`)** that is dynamically loaded by the PHP interpreter. The source code for the Zend Extension is in the `ext` subfolder of the github repository and it is written in C.
@@ -170,7 +169,6 @@ This is what we do in the current Dontbug implementation: when `dontbug record` 
 So in summary, in the full Dontbug implementation, we call into Xdebug code (via RR Diversion sessions) **to implement functionality that needs us to get the value of PHP variables or inspect the call stack**. When it comes to breakpoints and script forward/reverse execution we use GDB/RR in the manner described already. Note that we *cannot* use Xdebug breakpoint functionality by calling Xdebug code in diversion sessions because the execution has already been recorded in advance and the whole recorded session is read-only anyways.
 
 ## Implementing Debugger Functionalities
-
 In this section we look at how things are actually implemented in the Dontbug debugger. We are no longer talking about the toy implementation.
 
 This is the full `dontbug_statement_handler()` function. Please look at this function carefully. There are some new things here but everything will be explained.
@@ -206,7 +204,6 @@ void dontbug_statement_handler(zend_op_array *op_array) {
 ```
 
 ### Implementing Line breakpoints
-
 Let's understand how Dontbug implements line breakpoints with an example. Say you have a PHP project with PHP files within the `/home/sidk/php-play` folder. Assume that the PHP files don't `include()` or `require()` any PHP files outside this directory. In other words, the `/home/sidk/php-play` folder is the "PHP source root directory" (see `dontbug record --help` for more details on PHP source directories).
 
 Furthermore, assume that the `php-play` directory contains the following PHP files:
