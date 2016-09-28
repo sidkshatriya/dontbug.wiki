@@ -2,7 +2,7 @@
 
 The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](https://github.com/sidkshatriya/dontbug/blob/master/README.md) for an overview of its capabilities. This document is a technical overview of how the Dontbug Debugger actually _works_.
 
-- If you just want to _use_ dontbug for its (awesome) reverse debugging abilities you _dont_ need to read this document
+- If you just want to _use_ Dontbug for its (awesome) reverse debugging abilities you _don't_ need to read this document
 - If you're planning to contribute to Dontbug development or are just curious about how Dontbug gets the job done, please read how to [_use_](https://github.com/sidkshatriya/dontbug/blob/master/README.md) Dontbug first and then come back to this document
 
 ### Table of Contents
@@ -50,12 +50,12 @@ Now may be a good time to take a detour and understand how Mozilla/RR record/rep
 ### Roadmap to the rest of the document
 
 - In [How RR Works](#how-rr-works-briefly) section there is a brief summary on how RR works
-- In [Toy implementation of a PHP debugger](#building-a-toy-php-debugger-on-top-of-gdb--rr) we will understand how to build a toy version of the dontbug PHP debugger on top of GDB/RR
+- In [Toy implementation of a PHP debugger](#building-a-toy-php-debugger-on-top-of-gdb--rr) we will understand how to build a toy version of the Dontbug PHP debugger on top of GDB/RR
 - In [Implementing Debugger Functionalities](#implementing-debugger-functionalities) we will learn how Dontbug provides all the functionalities of a normal debugger. You will also learn how Xdebug works alongside Dontbug
  
 ## How RR Works (Briefly)
  
-RR is a record and replay framework. RR allows you to the record the execution of arbitrary programs. Later, you can replay the same program and obtain _exactly_ the same results as before. If you have a mathematical function eg. `sin(x)` or `fibonacci(x)` you don't need to do anything special: Running the function again on the same input will give you exactly the same result. Alas, most functions are not so well behaved: they read or write from network sockets or from arbitrary files or devices or use random numbers or ask the `time()`. They can (and usually do) give different results every time they execute. Making recorded executions exactly the same during future execution (for even non-deterministic code) is the core ability of RR.
+RR is a record and replay framework. RR allows you to the record the execution of arbitrary programs. Later, you can replay the same program and obtain _exactly_ the same results as before. If you have a mathematical function e.g. `sin(x)` or `fibonacci(x)` you don't need to do anything special: Running the function again on the same input will give you exactly the same result. Alas, most functions are not so well behaved: they read or write from network sockets or from arbitrary files or devices or use random numbers or ask the `time()`. They can (and usually do) give different results every time they execute. Making recorded executions exactly the same during future execution (for even non-deterministic code) is the core ability of RR.
 
 Now it is probably impossible to decide by just _looking at source code_ to see which functions are pure (i.e. deterministic like `sin(x)`) or impure (i.e. non-deterministic). So RR does something interesting: whenever there is a Linux system call (i.e. a call handled by the Linux Kernel) it records the results of that system call. All reads/writes to network sockets or files or devices etc. at the end boil down to Linux Kernel calls so simply recording the results of system calls is a way to capture all non-determinism in your program. During the record phase, RR records result of all system calls into a trace log file. During the replay phase these system calls are **not** re-executed: the program that is being "replayed" is given an _illusion_ that they were executed. Behind the scenes RR is injecting the (previously recorded) result of the system calls from the trace log into the program being replayed.
 
@@ -159,7 +159,7 @@ So here is the approach we could take:
 - Implement helper functions in C corresponding to `property_get`, `stack_get` in the Dontbug Zend Extension using the Zend API. Program these helper functions in such a way that they return XML strings (as per dbgp protocol) so that GDB/MI picks it up and passes it onto Dontbug
 - When the PHP IDE sends the dbgp commands to Dontbug, execute the corresponding helper function in a RR diversion session. These diversion sessions will execute in a `fork()` and will have the correct PHP state  they need to at that stage of execution. The `fork()` takes place from wherever the replayed program is currently paused at in GDB.
 
-This _is_ a viable approach and during initial experiments, Dontbug was to be implemented like this. **But this approach is actually quite ardous**. Now `property_get`, `stack_get`, `property_value` etc. all have quite complicated XML schemas and would need to be implemented from scratch by calling the appropriate PHP Interpreter API. But the Xdebug codebase already implements all the dbpgp commands like `property_get`, `property_value`, `stack_get` !!
+This _is_ a viable approach and during initial experiments, Dontbug was to be implemented like this. **But this approach is actually quite arduous**. Now `property_get`, `stack_get`, `property_value` etc. all have quite complicated XML schemas and would need to be implemented from scratch by calling the appropriate PHP Interpreter API. But the Xdebug codebase already implements all the dbpgp commands like `property_get`, `property_value`, `stack_get` !!
 
 **Idea: What if the Xdebug codebase was available to called by Dontbug whenever it wants?**
 
@@ -451,7 +451,7 @@ void dontbug_statement_handler(zend_op_array *op_array) {
 
 In the above code snippet, we simply obtain the current call stack level by accessing Xdebug global variable `xdebug_globals` and its struct member `level`. We _could_ have calculated the stack depth by simply chasing `execute_data->prev_execute_data` (and so on) but there could be edge cases (e.g. internal functions) and its just simpler use what Xdebug has already calculated.
 
-Incidently, Xdebug is also a Zend Extension. The Xdebug Zend Extension is activated before Dontbug and so its statement call handler (the equivalent of `dontbug_statement_handler()` is always called before Dontbug's), so `level` should have the appropriate and upto date stack depth value in it.
+Incidentally, Xdebug is also a Zend Extension. The Xdebug Zend Extension is activated before Dontbug and so its statement call handler (the equivalent of `dontbug_statement_handler()` is always called before Dontbug's), so `level` should have the appropriate and upto date stack depth value in it.
 
 Once we have the stack depth available in the `level` variable, we call the `dontbug_level_location()` function which is where we place some breakpoints (in the same vein as we do in `dontbug_break_location()`). This function looks like:
 
@@ -520,7 +520,7 @@ This is the step-over workflow:
 - Dontbug waits for the breakpoint to hit. Once its hits, Dontbug knows that we've reached the next step-over PHP statement
 - Dontbug now positions the instruction pointer at the "master breakpoint position". The master breakpoint position is a position in the `dontbug_statement_handler()` function (see the function listing). Its a sort of "default" position and the Dontbug debugger always re-position's the program there once breakpoints have been hit (usually in places like `dontbug_break_location()` and `dontbug_level_location()` functions). It gives the Dontbug Debugger a reliable position to start the processing the next dbgp command. If you're wondering "How did we have access to the 'level' local variable" in step 2 of this list, that was because we were on master breakpoint position when the `step_over` function was issued. If you're confused by the concept of the "master breakpoint", ignore it. This is only necessary to understand if you wish to develop for Dontbug.
 - Since we're in the the `dontbug_statement_handler()` function after coming back to the master breakpoint, we can access the the `filename` and `lineno` local variables. Using GDB/MI commands `-data-evaluate-expression filename` and `-data-evaluate-expression lineno` we obtain the current values of these variables
-- We then return back the appropriate XML to the PHP IDE saying that we're currently located at PHP filename `fileanme` and source line number `lineno`
+- We then return back the appropriate XML to the PHP IDE saying that we're currently located at PHP filename `filename` and source line number `lineno`
 
 Some finer points on `dontbug_level_location()` implementation:
 - If you're wondering what the purpose of `count++` is, the answer is that there is no real purpose. We're really interested in the source line positions where we can place a breakpoint -- that's all. We could have as well put any other C statement there
@@ -544,7 +544,7 @@ Step-out is often called `finish` in GDB parlance and you can probably understan
 
 <a name="foot4">[4]</a> Its slightly more complicated: RR needs to hit the breakpoint as many times as possible and only take the last hit before it comes back to the current instruction. Because only that would be the correct "reverse" run
 
-<a name="foot5">[5]</a> This is a slight simplication: PHP functions can also call special C functions which are registered with the PHP interpreter. These "internal" functions also will get their own zend_execute_data structure as of PHP 7.0
+<a name="foot5">[5]</a> This is a slight simplification: PHP functions can also call special C functions which are registered with the PHP interpreter. These "internal" functions also will get their own zend_execute_data structure as of PHP 7.0
 
 <a name="foot6">[6]</a> The `-i` flag is a just a monotonically increasing sequence number required by the dbgp protocol so that each command can be uniquely referred to in the debug engine's response
 
