@@ -122,11 +122,11 @@ See the source code above and locate the `return;` statement a.k.a the _master b
 
 If you notice the use of the `xdebug` XML namespace for `<xdebug:message>` understand that it's nothing unusual. We're using the dbgp protocol that allows debuggers to add their own XML extensions for replies. The Xdebug debugger is a particular implementation of the dbgp protocol that is PHP focussed. In this case the Dontbug Debugger uses `<xdebug:message>` (instead of something like `<dontbug:message>`) because PHP IDE debuggers expect this specific element when an execution break happens.
 
-So we've implemented the ability to `step_into` using GDB/RR. How would be implement **reverse** step-into? The answer is not difficult. First we have to realize that (currently) PHP Debuggers don't come with separate icons/buttons for forward/backward step-into. So, we need to tell Dontbug to switch to reverse mode. This is accomplished by pressing `r <enter>` on the Dontbug prompt. When that happens, Dontbug is put into reverse mode. When the user presses the step-into button, the same steps as above are followed. The main differences is that we issue a `-exec-continue --reverse` command instead of a `-exec-continue` command. This results in the debugger going "back" a single PHP statement. In GDB parlance, we've implemented `back`.
+So we've implemented the ability to `step_into` using GDB/RR. How would be implement **reverse** step-into? The answer is not difficult. First we have to realize that (currently) PHP Debuggers don't come with separate icons/buttons for forward/backward step-into. So, we need to tell Dontbug to switch to reverse mode. This is accomplished by pressing `r <enter>` on the Dontbug prompt. When that happens, Dontbug is put into reverse mode. When the user presses the step-into button, the same steps as above are followed. The main differences is that we issue a `-exec-continue --reverse` command instead of a `-exec-continue` command. This results in the debugger going "back" a single PHP statement. In GDB parlance, we've implemented `reverse-next`.
 
 ### Implementing Line Breakpoints
 
-We've been able to implement `next` and `back` on top of GDB/RR. Given the above `dontbug_statement_handler()` function, how can we implement breakpoints in PHP scripts? i.e. If, for example, we have a script `cat.php` and we want a breakpoint on line `30` of that file?
+We've been able to implement `next` and `reverse-next` on top of GDB/RR. Given the above `dontbug_statement_handler()` function, how can we implement breakpoints in PHP scripts? i.e. If, for example, we have a script `cat.php` and we want a breakpoint on line `30` of that file?
 
 A naive way might be to set the following breakpoint in GDB (the equivalent GDB/MI syntax is slightly different and not provided from now on for brevity):
 
@@ -336,10 +336,203 @@ The `dontbug_break_location()` function is generated automatically behind the sc
 
 Another interesting thing about `dontbug_break_location()` is that you always end up in a `return;` statement and nothing useful is done by the function (except serve as a source code "bed" where you can place breakpoints via GDB/MI). So we must always compile the `dontbug.so` Zend extension as `-g -O0` i.e. with debugging information and without any optimizations. If we applied optimizations, the C compilation would probably remove most of the code in `dontbug_break_location()` as dead code (code that does not accomplish anything useful).
 
-### Implementing Step Over
+### Implementing Step Over and Step Out
+
+In this section we will learn how step-over and step-out is implemented in Dontbug. Step-over is a suprisingly subtle operation and so we will review what step-over _is_ before learning how it's implemented. Step-out is very similar to step-over and we'll be able to understand it after understanding step-over.
+
+Refer to the example PHP program below. Let's say the PHP Debugger is currently at `line 2`, in function `foo()`. Also let's assume `foo()` was originally called from `line 20` which is the outermost level in this script (the outermost level is often referred to as `{main}` in PHP).
+
+```php
+function foo() {   // line 1
+    $a = 1;        // line 2
+    bar();         // line 3
+    buzz();        // line 4
+    return $a;     // line 5
+}                  // line 6
+                   // line 7
+function bar() {   // line 8
+    $b = 2;        // line 9
+    buzz();        // line 10
+    return $b;     // line 11
+}                  // line 12
+                   // line 13
+function buzz() {  // line 14
+    $b = 2;        // line 15
+    $c = 3;        // line 16
+    return $c;     // line 17
+}                  // line 18
+                   // line 19
+foo();             // line 20
+$l = 3;            // line 21
+```
+
+Assume we start doing step-over from `line 2` onwards. Successive step-overs will take the program from:
+
+```
+line 2 -> line 3 -> line 4 -> line 5 -> line 21
+
+Note:
+- At line 2 the call stack is {main} => foo() (call stack 2 levels deep)
+- At line 3 the call stack is {main} => foo() (call stack 2 levels deep)
+- At line 4 the call stack is {main} => foo() (call stack 2 levels deep)
+- At line 5 the call stack is {main} => foo() (call stack 2 levels deep)
+- At line 21 the call stack is {main}         (call stack  1 level deep)
+```
+
+What if we were doing a **reverse** step-overs and started out on `line 21` ? Our execution trace would simply be `line 21 -> line 20`. In both those source locations our call stack is simply `{main}` and we have a call stack depth of 1.
+
+Observations for step-over:
+- When a single step-over is takes place the call stack depth either remains the same or can decrease if nothing is left to step-over in the current function
+- The call stack depth can never increase in a step-over
+- Stack depth delta is always either -1 or 0 between two successive step-overs
+- These observations hold true for step-over in both forward and reverse directions
+
+Lets come back to the forward step-over example. When we start stepping-over at `line 2` the  stack-depth is 2 and it remains at 2 and eventually becomes 1. So while stepping over, the stack depth should always be <= 2. **In other words, if we start stepping at stack depth `x`, the step-over constraint will be to stay at stack depth `<= x`.**
+
+
+Let's contrast this with step-into (i.e. a next). Assume we start out on `line 2`. Successive step-intos will take us from:
+
+```
+line 20 -> line 2 -> line 3 -> line 9 -> line 10 -> line 15 -> line 16 -> line 17 ->
+ line 11 -> line 4 -> line 15 -> line 16 -> line 17 -> line 5 -> line 21
+
+Note:
+- At line 20 the call stack is {main} (1 level deep)
+- At line 2 the call stack is {main} => foo() (2 levels deep)
+- At line 3 the call stack is {main} => foo() (2 levels deep)
+- At line 9 the call stack is {main} => foo() => bar() (3 levels deep)
+- At line 10 the call stack is {main} => foo() => bar() (3 levels deep)
+- At line 15 the call stack is {main} => foo() => bar() => buzz() (4 levels deep)
+- At line 16 the call stack is {main} => foo() => bar() => buzz() (4 levels deep)
+- At line 17 the call stack is {main} => foo() => bar() => buzz() (4 levels deep)
+- At line 11 the call stack is {main} => foo() => bar() (3 levels deep)
+- At line 4 the call stack is {main} => foo() (2 levels deep)
+- At line 15 the call stack is {main} => foo() => buzz() (3 levels deep)
+- At line 16 the call stack is {main} => foo() => buzz() (3 levels deep)
+- At line 17 the call stack is {main} => foo() => buzz() (3 levels deep)
+- At line 5 the call stack is {main} => foo() (2 levels deep)
+- At line 21 the call stack is {main} (1 level deep)
+```
+
+There is no difference between forward and reverse mode execution trace when it comes to step-into forwards ("next") or step-into backwards ("reverse-next"). If we started out at `line 21` and did successive `reverse-next`s the execution trace would be:
+
+```
+line 21 -> line 5 -> line 17 -> line 16 -> line 15 -> line 4 -> line 11 -> line 17 -> line 16 -> line 15
+  -> line 10 -> line 9 -> line 3 -> line 2 -> line 20
+```
+
+The calls stack looks the same whether we are in forward or reverse direction so we don't repeat call stack details again.
+
+Observations for step-into:
+- Stack depth can either increase or decrease or remain the same
+- Stack depth delta is either -1, 0, +1 between two step-intos
+
+#### Implementation of Step Over
+In a [previous](#getting-the-value-of-variables-and-inspecting-the-call-stack) section we explored how it would be advantageous to do a record with `xdebug.so` loaded and use some its functionality during the replay phase. We implement stepping-over using by using a little bit of help from Xdebug.
+
+Let's review the `dontbug_statement_handler()` function. Only the relevant portions are repeated here. See [here](#implementing-debugger-functionalities) for a full listing.
+
+```c
+void dontbug_statement_handler(zend_op_array *op_array) {
+...
+        // stack depth
+        // XG is the macro for the xdebug_globals variable
+        // XG(level) is equivalent to xdebug_globals.level
+        unsigned long level = XG(level);
+
+        // level related breakpoints
+        dontbug_level_location(level, filename, lineno);
+...
+...
+```
+
+In the above code snippet, we simply obtain the current call stack level by accessing Xdebug global variable `xdebug_globals` and its struct member `level`. We _could_ have calculated the stack depth by simply chasing `execute_data->prev_execute_data` (and so on) but there could be edge cases (e.g. internal functions) and its just simpler use what Xdebug has already calculated.
+
+Incidently, Xdebug is also a Zend Extension. The Xdebug Zend Extension is activated before Dontbug and so its statement call handler (the equivalent of `dontbug_statement_handler()` is always called before Dontbug's), so `level` should have the appropriate and upto date stack depth value in it.
+
+Once we have the stack depth available in the `level` variable, we call the `dontbug_level_location()` function which is where we place some breakpoints (in the same vein as on `dontbug_break_location()`). This function looks like:
+
+ ```c
+ // dontbug_break.c
+ void dontbug_level_location(unsigned long level, char* filename, int lineno) {
+     int count = 0;
+
+     if (level <= 0) {
+         count++; //$$$ 0
+     }
+     if (level <= 1) {
+         count++; //$$$ 1
+     }
+     if (level <= 2) {
+         count++; //$$$ 2
+     }
+     if (level <= 3) {
+         count++; //$$$ 3
+     }
+     if (level <= 4) {
+         count++; //$$$ 4
+     }
+     if (level <= 5) {
+         count++; //$$$ 5
+     }
+     if (level <= 6) {
+         count++; //$$$ 6
+     }
+     if (level <= 7) {
+         count++; //$$$ 7
+     }
+     ...
+     ...
+     ...
+     if (level <= 124) {
+         count++; //$$$ 124
+     }
+     if (level <= 125) {
+         count++; //$$$ 125
+     }
+     if (level <= 126) {
+         count++; //$$$ 126
+     }
+     if (level <= 127) {
+         count++; //$$$ 127
+     }
+ }
+```
+
+As we saw above, if we start stepping-over at stack depth `x`, the step-over constraint is stack depth `<= x`. We can use the above function to place the appropriate **stack depth constraint breakpoint** and wait for it to be hit. When the breakpoint hits, the execution of `/usr/bin/php` is paused (and so is the the execution of the PHP script) and can tell the PHP IDE that we've reached the next step-over statement.
+
+This is the step-over workflow:
+- The PHP IDE sends the Dontbug debugger a dbgp `step_over` command
+- Dontbug ascertains the current stack depth by reading the `level` local variable in `dontbug_statement_handler()` via GDB/MI. Lets say the stack depth was 5
+- Dontbug places a breakpoint at `count++;` i.e. within the `if (level <= 5)) {` statement in `dontbug_level_location()` function:
+
+```
+...
+     if (level <= 5) {
+         count++; // BREAKPOINT PLACED HERE
+     }
+...
+```
+- Depending on whether Dontbug is in forward or reverse mode, it either issues a `continue` or `reverse-continue` command (in GDB/MI this is `-exec-continue` and `exec-continue --reverse` respectively)
+- Dontbug waits for the breakpoint to hit. Once its hits, Dontbug knows that we've reached the next step-over PHP statement
+- Dontbug now positions the instruction pointer at the "master breakpoint position". The master breakpoint position is a position in the `dontbug_statement_handler()` function (see the function listing). Its a sort of "default" position and the Dontbug debugger always re-position's the program there once breakpoints have been hit (usually in places like `dontbug_break_location()` and `dontbug_level_location()` functions). It gives the Dontbug Debugger a reliable position to start the processing the next dbgp command. If you're wondering "How did we have access to the 'level' local variable" in step 2 of this list, that was because we were on master breakpoint position when the `step_over` function was issued. If you're confused by the concept of the "master breakpoint", ignore it. This is only necessary to understand if you wish to develop for Dontbug.
+- Since we're in the the `dontbug_statement_handler()` function after coming back to the master breakpoint, we can access the the `filename` and `lineno` local variables. Using GDB/MI commands `-data-evaluate-expression filename` and `-data-evaluate-expression lineno` we obtain the current values of these variables
+- We then return back the appropriate XML to the PHP IDE saying that we're currently located at PHP filename `fileanme` and source line number `lineno`
+
+Some finer points on `dontbug_level_location()` implementation:
+- If you're wondering what the purpose of `count++` is, the answer is that there is no real purpose. We're really interested in the source line positions where we can place a breakpoint -- that's all. We could have as well put any other C statement there
+- Implicit in the construction of the `dontbug_level_location()` is that the stack won't be deeper than 128 levels. This is more than enough for most programs. You may change that by adding the configuration `max-stack-depth: 256` (or any other integer) in the `$HOME/.dontbug.yaml` configuration file
+- Unlike the `dontbug_break_location()` function where we calculated that a breakpoint in a Drupal PHP installation would result in ~14 `if` statements being evaluated in the worst case, the overhead of going through `dontbug_level_location()` is fixed at 128 `if` statements. But this is not a problem for interpreter performance during record/replay, because, unlike the binary search like structure of `dontbug_break_location()` in which we're jumping around non-determinately in code, this is more or less straight line code<sup>[8](#foot8)</sup>.
+
+#### Step Out
+
+We can quickly understand step-out as its similar to step-over. Unlike step-over in which the call stack level must remain the same or decrease, in step-out the call stack depth must **strictly** decrease. This makes sense: we want to exit the current function which will lead to the reduction of the stack depth by 1.
+
+So if we're on call stack level `5` and we want to do a **step-over** we're going to place a breakpoint inside the `if (level <= 5) {` statement (as we saw above). But if we want to do a **step-out** the stack level needs to be `< 5` after the step-out. So we place a breakpoint inside the `if (level <= 4) {` statement in the `dontbug_level_location()` function. **In other words, if we are at stack depth `x`, the step-out constraint will be `<= x - 1`.**
+
+Step-out is often called `finish` in GDB parlance and you can probably understand why. Just like we have step-out in forward direction we have a reverse step-out which is called `reverse-finish` in GDB parlance. In `reverse-finish` we are are just about to enter the current function we were in, before the reverse step-out took place. In Dontbug we provide users the ability to do both step-out and reverse step-out (by pressing the step-out button in the PHP IDE) depending on whether the reverse mode is enabled or not.
 
 ### Getting the value of variables and inspecting the call stack
-
 
 <a name="foot1">[1]</a> Dontbug uses the excellent golang library [cyrus-and/gdb](https://github.com/cyrus-and/gdb) to send GDB/MI commands to GDB
 
@@ -354,3 +547,5 @@ Another interesting thing about `dontbug_break_location()` is that you always en
 <a name="foot6">[6]</a> The `-i` flag is a just a monotonically increasing sequence number required by the dbgp protocol so that each command can be uniquely referred to in the debug engine's response
 
 <a name="foot7">[7]</a> In practice, we would _not_ call `zend_eval_stringl` directly from GDB but we would create a helper function in the Dontbug Zend extension code which would setup all the required arguments before calling `zend_eval_stringl` but the concept remains the same
+
+<a name="foot7">[8]</a> Yes, given the presence of `if`s there are jumps but these are minor jumps compared to the kind of jumps in `dontbug_break_location()`
