@@ -456,7 +456,7 @@ Incidentally, Xdebug is also a Zend Extension. The Xdebug Zend Extension is acti
 Once we have the stack depth available in the `level` variable, we call the `dontbug_level_location()` function which is where we place some breakpoints (in the same vein as we do in `dontbug_break_location()`). This function looks like:
 
  ```c
- // dontbug_break.c
+ // This function is generated in dontbug_break.c, after dontbug_break_location()
  void dontbug_level_location(unsigned long level, char* filename, int lineno) {
      int count = 0;
 
@@ -481,22 +481,16 @@ Once we have the stack depth available in the `level` variable, we call the `don
      if (level <= 6) {
          count++; //$$$ 6
      }
-     if (level <= 7) {
-         count++; //$$$ 7
-     }
      ...
      ...
      ...
-     if (level <= 124) {
-         count++; //$$$ 124
-     }
-     if (level <= 125) {
+     if (level <= 253) {
          count++; //$$$ 125
      }
-     if (level <= 126) {
+     if (level <= 254) {
          count++; //$$$ 126
      }
-     if (level <= 127) {
+     if (level <= 255) {
          count++; //$$$ 127
      }
  }
@@ -524,13 +518,13 @@ This is the step-over workflow:
 
 Some finer points on `dontbug_level_location()` implementation:
 - If you're wondering what the purpose of `count++` is, the answer is that there is no real purpose. We're really interested in the source line positions where we can place a breakpoint -- that's all. We could have as well put any other C statement there
-- Implicit in the construction of the `dontbug_level_location()` is that the stack won't be deeper than 128 levels. This is more than enough for most programs. You may change that by adding the configuration `max-stack-depth: 256` (or any other integer) in the `$HOME/.dontbug.yaml` configuration file
-- Unlike the `dontbug_break_location()` function where we calculated that a breakpoint in a Drupal PHP installation would result in ~14 `if` statements being evaluated in the worst case, the overhead of going through `dontbug_level_location()` is fixed at 128 `if` statements. But this is not a problem for interpreter performance during record/replay, because, unlike the binary search like structure of `dontbug_break_location()` in which we're jumping around non-determinately in code, this is more or less straight line code<sup>[8](#foot8)</sup>.
+- Implicit in the construction of the `dontbug_level_location()` is that the stack won't be deeper than 256 levels. This is more than enough for most programs. You may change that by adding the configuration `max-stack-depth: 300` (or any other "sane" integer) in the `$HOME/.dontbug.yaml` configuration file
+- Unlike the `dontbug_break_location()` function where we calculated that a breakpoint in a Drupal PHP installation would result in ~14 `if` statements being evaluated in the worst case, the overhead of going through `dontbug_level_location()` is fixed at 256 `if` statements. But this is not a problem for interpreter performance during record/replay, because, unlike the binary search like structure of `dontbug_break_location()` in which we're jumping around non-determinately in code, this is more or less straight line code<sup>[8](#foot8)</sup>.
 
 #### Implementation of Step Out
 We can quickly understand step-out as it's similar to step-over. Unlike step-over in which the call stack level must remain the same or decrease, in step-out the call stack depth must **strictly** decrease. This makes sense: we want to exit the current function which will lead to the reduction of the stack depth by 1.
 
-So if we're on call stack level `5` and we want to do a **step-over** we're going to place a breakpoint inside the `if (level <= 5) {` statement (as we saw above). But if we want to do a **step-out** the stack level needs to be `< 5` after the step-out. So we place a breakpoint inside the `if (level <= 4) {` statement in the `dontbug_level_location()` function. **In other words, if we are at stack depth `x`, the step-out constraint will be `<= x - 1`.**
+So if we're on call stack level `5` and we want to do a **step-over** we're going to place a breakpoint inside the `if (level <= 5)` statement (as we saw above). But if we want to do a **step-out** the stack level needs to be `< 5` after the step-out. So we place a breakpoint inside the `if (level <= 4)` statement in the `dontbug_level_location()` function. **In other words, if we are at stack depth `x`, the step-out constraint will be `<= x - 1`.**
 
 Step-out is often called `finish` in GDB parlance and you can probably understand why. Just like we have step-out in forward direction we have a reverse step-out which is called `reverse-finish` in GDB parlance. In `reverse-finish` we are are just about to enter the current function we were in, before the reverse step-out took place. In Dontbug we provide users the ability to do both step-out and reverse step-out (by pressing the step-out button in the PHP IDE) depending on whether the reverse mode is enabled or not.
 
@@ -550,4 +544,4 @@ Step-out is often called `finish` in GDB parlance and you can probably understan
 
 <a name="foot7">[7]</a> In practice, we would _not_ call `zend_eval_stringl` directly from GDB but we would create a helper function in the Dontbug Zend extension code which would setup all the required arguments before calling `zend_eval_stringl` but the concept remains the same
 
-<a name="foot7">[8]</a> Yes, given the presence of `if`s there are jumps but these are minor jumps compared to the kind of jumps in `dontbug_break_location()`
+<a name="foot7">[8]</a> Strictly speaking since there are `if`s, jumps are present but these are small fixed jumps compared to variable size jumps in `dontbug_break_location()` and therefore should be executed by the CPU faster
