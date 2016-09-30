@@ -172,7 +172,7 @@ So in summary, in the full Dontbug implementation, we call into Xdebug code (via
 ## Implementing Debugger Functionalities
 In this section we look at how things are actually implemented in the Dontbug debugger. We are no longer talking about the toy implementation.
 
-This is the full `dontbug_statement_handler()` function. Please look at this function carefully. There are some new things here but everything will be explained.
+This is the full `dontbug_statement_handler()` function. Please look at this function carefully. There are some new things here, but everything will be explained.
 
 ```c
 void dontbug_statement_handler(zend_op_array *op_array) {
@@ -270,9 +270,14 @@ void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_d
 }
 ```
 
-This code looks complicated but is actually quite simple; please read it. The function `dontbug_break_location()` is called by `dontbug_statement_handler()` function. Now strings in PHP are represented by the `zend_string` struct. Each [`zend_string`](https://github.com/php/php-src/blob/PHP-7.0.11/Zend/zend_types.h#L161) has a hash (calculated using the "Daniel J. Bernstein Times 33 with Addition" string hashing algorithm) which makes is easy to compare two strings for equality (assuming we don't have a hash collision, of course). In the above code, the variable `hash` represents the hash of the full path of the PHP file that is currently being interpreted and`lineno` is the line number of the current PHP file being interpreted.
+This code looks complicated but is actually quite simple; please read it. The function `dontbug_break_location()` is called by `dontbug_statement_handler()` function. Now strings in PHP are represented by the `zend_string` struct. Each [`zend_string`](https://github.com/php/php-src/blob/PHP-7.0.11/Zend/zend_types.h#L161) has a hash, calculated using the "Daniel J. Bernstein, Times 33 with Addition" string hashing algorithm (DJBX33A), which makes it easy to compare two strings for equality (assuming we don't have a hash collision, of course).
 
-You will also notice that each PHP file in `/home/sidk/php-play` has its own `if/else/else if` with a `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
+Furthermore, in the above code:
+- The PHP `filename` for a file being interpreted is the absolute, full system path with any symlink paths converted to the real path
+- The variable `hash` represents the DJBX33A hash of the full path of the PHP file (`filename`) that is currently being interpreted and`lineno` is the line number of the current PHP file being interpreted
+- `Z_UL(1234)` is just a Zend macro for the C literal `1234ULL` i.e. `unsigned long long` on 64-bit platforms and `1234UL` i.e. unsigned long on 32-bit platforms
+
+You may also notice that each PHP file in `/home/sidk/php-play` has its own `if/else/else if` with a `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
 
 ```c
 // dontbug_break.c
@@ -329,7 +334,7 @@ void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_d
                     return; //### /home/sidk/testd/drupal82/core/modules/system/tests/modules/keyvalue_test/keyvalue_test.module
                 } else if (hash < Z_UL(9809122038075710629)) {
 ...
-...
+... etc. etc. so that each PHP file within /home/sidk/testd/drupal82 is covered
 ...
 ```
 
@@ -446,7 +451,7 @@ void dontbug_statement_handler(zend_op_array *op_array) {
         // level related breakpoints
         dontbug_level_location(level, filename, lineno);
 ...
-...
+}
 ```
 
 In the above code snippet, we simply obtain the current call stack level by accessing Xdebug global variable `xdebug_globals` and its struct member `level`. We _could_ have calculated the stack depth by simply chasing `execute_data->prev_execute_data` (and so on) but there could be edge cases (e.g. internal functions) and its just simpler use what Xdebug has already calculated.
@@ -506,7 +511,7 @@ This is the step-over workflow:
 ```
 ...
      if (level <= 5) {
-         count++; // BREAKPOINT PLACED HERE
+         count++; // GDB breakpoint PLACED HERE via GDB/MI
      }
 ...
 ```
@@ -530,6 +535,41 @@ Step-out is often called `finish` in GDB parlance and you can probably understan
 
 ### Getting the value of variables and inspecting the call stack
 
+In a previous section we built a case for calling code in [Xdebug](https://github.com/xdebug/xdebug) to implement reponses to "What is the current state of the PHP program?" kind of dbgp commands like  [`context_get`](https://xdebug.org/docs-dbgp.php#context-get), [`context_names`](https://xdebug.org/docs-dbgp.php#context-names), [`property_get`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value), [`property_value`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value) [`stack_depth`](https://xdebug.org/docs-dbgp.php#stack-depth), [`stack_get`](https://xdebug.org/docs-dbgp.php#stack-get) and so forth. In this section, we learn how these we implement these commands in Dontbug. (Hint: it involves RR Diversion sessions. Please read above if you don't know what that is).
+
+Preliminaries:
+- Xdebug has a function called [`xdebug_dbgp_parse_option()`](https://github.com/xdebug/xdebug/blob/XDEBUG_2_4_1/xdebug_handler_dbgp.c#L1967) whose job it is to parse the incoming dbgp command, process it and return back the appropriate XML
+- The Dontbug Zend Extension has a wrapper/helper function `char * dontbug_xdebug_cmd(char *)`. It receives a dbgp command e.g. `"stack_get -i 101"`, sets up the required argument list and calls `xdebug_dbgp_parse_option()`
+
+Armed with this knowledge, here is the workflow:
+- The PHP IDE sends Dontbug a dbgp command e.g. `stack_get -i 101`
+- Dontbug calls `dontbug_xdebug_cmd("stack_get -i 101")` via GDB/MI. In GDB/MI syntax it is:
+```
+-data-evaluate-expression dontbug_xdebug_cmd("stack_get -i 101")
+```
+- The `dontbug_xdebug_cmd()` function is executed in a RR diversion session. The function is really a wrapper function and the real work is done by the `xdebug_dbgp_parse_option()` function
+- Once RR is done executing `dontbug_xdebug_cmd()`, it return a string which is the XML response. Dontbug forwards this XML response to the PHP IDE
+
+One important thing to note is that, currently, the `xdebug_dbgp_parse_option()` command is defined with `static` linkage. A [very small patch](https://github.com/sidkshatriya/dontbug/blob/master/ext/dontbug/xdebug_2_4.make_extern.dontbug.patch) converts this to `extern` linkage so that `dontbug_xdebug_cmd()` may call `xdebug_dbgp_cmd_option()` in a diversion session.
+
+## Summary
+
+We've seen how Dontbug implements a reversible debugger using various techniques and technologies.
+
+Here is a summary of the various dbgp commands handled by Dontbug:
+* The following dbgp commands are exclusively handled by Dontbug: [`stop`](https://xdebug.org/docs-dbgp.php#continuation-commands), [`feature_set`](https://xdebug.org/docs-dbgp.php#feature-set), [`feature_get`](https://xdebug.org/docs-dbgp.php#feature-get),[`status`](https://xdebug.org/docs-dbgp.php#status), [`stdout`](https://xdebug.org/docs-dbgp.php#stdout-stderr), [`stdin`](https://xdebug.org/docs-dbgp.php#stdin), [`stderr`](https://xdebug.org/docs-dbgp.php#stdout-stderr)
+  * `stdout`, `stdin`, `stderr` have no implementation currently, i.e. Dontbug simply reports back that redirection/copy was not possible
+* The following dbgp commands are handled by Dontbug in collaboration with GDB/RR: [`run`](https://xdebug.org/docs-dbgp.php#continuation-commands), [`breakpoint_set`](https://xdebug.org/docs-dbgp.php#id1), [`breakpoint_remove`](https://xdebug.org/docs-dbgp.php#id4), [`breakpoint_update`](https://xdebug.org/docs-dbgp.php#id3), [`step_into`](https://xdebug.org/docs-dbgp.php#continuation-commands), [`step_over`, `step_out`](https://xdebug.org/docs-dbgp.php#continuation-commands)
+* The following dbgp commands are handled by Dontbug by calling `xdebug_dbgp_parse_option()` in an RR diversion session: [`eval`](https://xdebug.org/docs-dbgp.php#eval), [`typemap_get`](https://xdebug.org/docs-dbgp.php#typemap-get), [`source`](https://xdebug.org/docs-dbgp.php#source), [`context_get`](https://xdebug.org/docs-dbgp.php#context-get), [`context_names`](https://xdebug.org/docs-dbgp.php#context-names), [`property_get`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value), [`property_value`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value) [`stack_depth`](https://xdebug.org/docs-dbgp.php#stack-depth)
+
+For more details on the various dbgp commands, consult the dbgp protocol [reference](https://xdebug.org/docs-dbgp.php). Final Notes:
+* Dontbug will fail it receives any other dbgp command. Either Dontbug will reply to the PHP IDE with an XML message indicating failure or abort with a fatal error
+* As discussed earlier, Dontbug does not allow users to change a PHP variable on the fly during debugging so something like [`property_set`]((https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value)) will result in an error
+* Some of the features of various dbpg commands are not currently implemented e.g. we cannot set "exception breakpoints" in `breakpoint_set`
+
+If you want to go into even more detail than what has been presented in this document, please look at the Dontbug [source code](https://xdebug.org/docs-dbgp.php).
+
+## Footnotes
 <a name="foot1">[1]</a> Dontbug uses the excellent golang library [cyrus-and/gdb](https://github.com/cyrus-and/gdb) to send GDB/MI commands to GDB
 
 <a name="foot2">[2]</a> GDB internals make for very interesting reading. [Here](http://www.aosabook.org/en/gdb.html) is an excellent resource
