@@ -19,6 +19,9 @@ The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](h
  - [Implementing Step Over and Step Out](#implementing-step-over-and-step-out)
     - [Implementation of Step Over](#implementation-of-step-over)
     - [Implementation of Step Out](#implementation-of-step-out)
+    - [Getting the value of variables and inspecting the call stack](#getting-the-value-of-variables-and-inspecting-the-call-stack-1)
+- [Summary](#summary)
+- [Footnotes](#footnotes)
 
 ## Introduction
 
@@ -535,7 +538,7 @@ Step-out is often called `finish` in GDB parlance and you can probably understan
 
 ### Getting the value of variables and inspecting the call stack
 
-In a previous section we built a case for calling code in [Xdebug](https://github.com/xdebug/xdebug) to implement reponses to "What is the current state of the PHP program?" kind of dbgp commands like  [`context_get`](https://xdebug.org/docs-dbgp.php#context-get), [`context_names`](https://xdebug.org/docs-dbgp.php#context-names), [`property_get`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value), [`property_value`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value) [`stack_depth`](https://xdebug.org/docs-dbgp.php#stack-depth), [`stack_get`](https://xdebug.org/docs-dbgp.php#stack-get) and so forth. In this section, we learn how these we implement these commands in Dontbug. (Hint: it involves RR Diversion sessions. Please read above if you don't know what that is).
+In a [previous](#getting-the-value-of-variables-and-inspecting-the-call-stack) section we built a case for calling code in [Xdebug](https://github.com/xdebug/xdebug) to implement reponses to "What is the current state of the PHP program?" kind of dbgp commands like  [`context_get`](https://xdebug.org/docs-dbgp.php#context-get), [`context_names`](https://xdebug.org/docs-dbgp.php#context-names), [`property_get`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value), [`property_value`](https://xdebug.org/docs-dbgp.php#property-get-property-set-property-value) [`stack_depth`](https://xdebug.org/docs-dbgp.php#stack-depth), [`stack_get`](https://xdebug.org/docs-dbgp.php#stack-get) and so forth. In this section, we learn how these we implement these commands in Dontbug. (Hint: it involves RR Diversion sessions. Please read [above](#getting-the-value-of-variables-and-inspecting-the-call-stack) if you don't know what that is).
 
 Preliminaries:
 - Xdebug has a function called [`xdebug_dbgp_parse_option()`](https://github.com/xdebug/xdebug/blob/XDEBUG_2_4_1/xdebug_handler_dbgp.c#L1967) whose job it is to parse the incoming dbgp command, process it and return back the appropriate XML
