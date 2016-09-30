@@ -7,7 +7,7 @@ You may run dontbug on "bare metal" Linux or within a Linux VM on a Mac/Windows 
 Dontbug debugger installation is currently manual. This **should change in the future with the creation of install scripts/installers** so that barriers to the usage of dontbug are further reduced. Please bear with the dontbug project in the interim!
 
 Dontbug Debugger requires the following software to be installed to run properly:
-- [mozilla/rr](https://github.com/mozilla/rr), version >= 4.3.0
+- [Mozilla/RR](https://github.com/mozilla/rr), version >= 4.3.0
 - [GNU GDB debugger](https://www.gnu.org/software/gdb/), version >= 7.11.1
 - A [PHP](https://php.net) installation, version >= 7.0
 - [Xdebug](https://github.com/xdebug/xdebug), version >= 2.4.0 (to which a very small, dontbug specific patch has been applied)
@@ -21,12 +21,14 @@ Running dontbug on a "bare metal" installation of Linux ("bare metal" means Linu
 
 You will need to run dontbug within a Linux VM if you're on macOS.
 
-Sorry, you cannot use [VirtualBox](https://www.virtualbox.org/) as it does not have the ability to virtualize CPU performance counters which are necessary for `rr` to run.
+Sorry, you cannot use [VirtualBox](https://www.virtualbox.org/) as it does not have the ability to virtualize CPU performance counters ("PMU Virtualization") which are necessary for `rr` to run.
 
 You can use [VMWare Fusion](https://www.vmware.com/products/fusion.html) instead. The VMWare Fusion hypervisor is a paid product but you should able to download and use it for a 30-day trial period for free.
 
 Make sure code profiling is enabled in your VMWare Fusion VM settings.
 <img src="code-profiling-vmware-fusion.png" width="600" />
+
+The [Parallels Desktop](http://www.parallels.com/products/desktop/) hypervisor says it supports PMU Virtualization but it does [not](https://github.com/mozilla/rr/issues/1818) seem to work with `rr`.
 
 ## Running dontbug on Windows
 
@@ -48,7 +50,7 @@ An advantage of using Ubuntu Xenial is that the package manager `apt` has GDB 7.
 
 ## Miscellaneous Notes
 
-In general, the bottleneck for using dontbug is `rr`. If `rr` works then you're going to be able to get dontbug working easily. If you're running into strange issues, try consulting rr documentation in addition to dontbug documentation.
+In general, the bottleneck for using dontbug is `rr`. If `rr` works then you're going to be able to get dontbug working easily. If you're running into strange issues, try consulting RR documentation in addition to dontbug documentation.
 
 # Step by Step installation
 
@@ -61,7 +63,7 @@ When you start here you should either be:
 
 These instructions are for Debian/Ubuntu based systems. Please substitute the appropriate package manager (e.g. `yum`, `zypper` etc.) for other systems like Fedora/OpenSuse etc.
 
-## Installing mozilla/rr
+## Installing Mozilla/RR
 
 This one is easy: [mozilla/rr](https://github.com/mozilla/rr) binary releases are available on [github](https://github.com/mozilla/rr/releases).
 
