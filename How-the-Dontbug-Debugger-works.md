@@ -19,7 +19,7 @@ The Dontbug Debugger is a reversible debugger for PHP. Please see the [README](h
  - [Implementing Step Over and Step Out](#implementing-step-over-and-step-out)
     - [Implementation of Step Over](#implementation-of-step-over)
     - [Implementation of Step Out](#implementation-of-step-out)
-    - [Getting the value of variables and inspecting the call stack](#getting-the-value-of-variables-and-inspecting-the-call-stack-1)
+ - [Getting the value of variables and inspecting the call stack](#getting-the-value-of-variables-and-inspecting-the-call-stack-1)
 - [Summary](#summary)
 - [Footnotes](#footnotes)
 
