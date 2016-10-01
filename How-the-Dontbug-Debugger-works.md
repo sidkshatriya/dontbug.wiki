@@ -168,13 +168,13 @@ This _is_ a viable approach and during initial experiments, Dontbug was to be im
 
 **Idea: What if the Xdebug codebase was available to called by the Dontbug Zend Extension?**
 
-This is what we do in the current Dontbug implementation: 
-- When `dontbug record` happens, we make sure the Xdebug Zend extension (`xdebug.so`) is loaded. We also create barebones debug listener at TCP port 9000 (something that Xdebug connects to during `dontbug record`)
-- Xdebug *thinks* that it is connecting to a PHP IDE, but actually it's just connecting to `dontbug`
+This is what happens during `dontbug record` in the Dontbug implementation: 
+- When `dontbug record` happens, we make sure the Xdebug Zend extension (`xdebug.so`) is loaded by `/usr/bin/php`. We also create debug listener at TCP port 9000
+- Xdebug connects to TCP port 9000. Xdebug *thinks* that it is connecting to a PHP IDE, but actually it's just connecting to the golang executable `dontbug` that behaves like PHP IDE. There **are no breakpoints set** in this phase and `dontbug` golang executable keeps asking Xdebug to `run`
 
-However, there **are no breakpoints set** during the `dontbug record` so its as if we're running without a PHP debugger. At every point in time during recording, Xdebug maintains the appropriate data structures in its local and global variables but its services **are never required**. During replay we **can call Xdebug functions in RR diversion sessions**. We can do that because `xdebug.so` was part of the recording and therefore has got the appropriate global and init state locked into the recording.
+At every point in time during recording, Xdebug maintains the appropriate data structures in its local and global variables but its services **are never required**. During replay we **can call Xdebug functions in RR diversion sessions**. We can do that because xdebug was part of the recording and has got the appropriate global and init state "locked into" the recording.
 
-So in summary, in the full Dontbug implementation, we call into Xdebug code (via RR Diversion sessions) **to implement functionality that needs us to get the value of PHP variables or inspect the call stack**. When it comes to breakpoints and script forward/reverse execution we use GDB/RR in the manner described already. Note that we *cannot* use Xdebug breakpoint functionality by calling Xdebug code in diversion sessions because the execution has already been recorded in advance and the whole recorded session is read-only anyways.
+So in summary, in the full Dontbug implementation, we call into Xdebug code (via RR Diversion sessions) **to implement functionality that needs us to get the value of PHP variables or inspect the call stack**. When it comes to breakpoints and script forward/reverse execution we use GDB/RR. Note that we *cannot* use Xdebug breakpoint functionality by calling Xdebug code in diversion sessions because the execution has already been recorded in advance and the whole recorded session is read-only anyways.
 
 ## Implementing Debugger Functionalities
 In this section we look at how things are actually implemented in the Dontbug debugger. We are no longer talking about the toy implementation.
