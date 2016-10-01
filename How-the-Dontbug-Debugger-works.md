@@ -168,13 +168,13 @@ This _is_ a viable approach and during initial experiments, Dontbug was to be im
 
 **Idea: What if the Xdebug codebase was available to called by the Dontbug Zend Extension?**
 
-This is what happens during `dontbug record` in the Dontbug implementation: 
+To put this idea into practice, we do the following during `dontbug record`: 
 - When `dontbug record` happens, we make sure the Xdebug Zend extension (`xdebug.so`) is loaded by `/usr/bin/php`. We also create debug listener at TCP port 9000
-- Xdebug connects to TCP port 9000. Xdebug *thinks* that it is connecting to a PHP IDE, but actually it's just connecting to the golang executable `dontbug` that behaves like PHP IDE. There **are no breakpoints set** in this phase and `dontbug` golang executable keeps asking Xdebug to `run`
+- Xdebug connects to TCP port 9000. Xdebug *thinks* that it is connecting to a PHP IDE, but actually it's just connecting to the golang executable `dontbug` that temporarily behaves like a PHP IDE would. There **are no breakpoints set** in this phase and `dontbug` golang executable keeps asking Xdebug to `run`
 
-At every point in time during recording, Xdebug maintains the appropriate data structures in its local and global variables but its services **are never required**. During replay we **can call Xdebug functions in RR diversion sessions**. We can do that because xdebug was part of the recording and has got the appropriate global and init state "locked into" the recording.
+At every point in time during recording, Xdebug ends maintains the appropriate data structures in its local and global variables but its services **are never required**. During replay we **can call Xdebug functions in RR diversion sessions**. We can do that because xdebug was part of the recording and has got the appropriate global and init state "locked into" the recording.
 
-So in summary, in the full Dontbug implementation, we call into Xdebug code (via RR Diversion sessions) **to implement functionality that needs us to get the value of PHP variables or inspect the call stack**. When it comes to breakpoints and script forward/reverse execution we use GDB/RR. Note that we *cannot* use Xdebug breakpoint functionality by calling Xdebug code in diversion sessions because the execution has already been recorded in advance and the whole recorded session is read-only anyways.
+So in summary, in the full Dontbug implementation, we call into Xdebug code (via RR Diversion sessions) **to implement functionality that needs us to get the value of PHP variables or inspect the call stack**. When it comes to breakpoints and script forward/reverse execution we use the GDB/RR infrastructure.
 
 ## Implementing Debugger Functionalities
 In this section we look at how things are actually implemented in the Dontbug debugger. We are no longer talking about the toy implementation.
@@ -230,7 +230,7 @@ Furthermore, assume that the `php-play` directory contains the following PHP fil
 
 So if we run this project (with `index.php` as the initial PHP file), the PHP interpreter may need to interpret any of these PHP files, depending on how these files call each other. Now, if we wish to debug this project in PHP IDE like PhpStorm, Dontbug should allow breakpoints to be placed in any of these files.
 
-To accomplish this requirement, when we do `dontbug record /home/sidk/php-play`, Dontbug compiles the `dontbug.so` Zend extension whose source code is the `ext/dontbug` folder of the github repo along with some dynamically generated C code which is **specific** to the `/home/sidk/php-play` project. Here is an excerpt of the generated code:
+To accomplish this requirement, when we do `dontbug record /home/sidk/php-play`, Dontbug compiles the `dontbug.so` Zend extension (whose source code is the `ext/dontbug` folder of the github repo) along with some dynamically generated C code which is **specific** to the `/home/sidk/php-play` project. Here is an excerpt of the generated code:
 
 ```c
 // file dontbug_break.c
@@ -277,14 +277,16 @@ void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_d
 }
 ```
 
-This code looks complicated but is actually quite simple; please read it. The function `dontbug_break_location()` is called by `dontbug_statement_handler()` function. Now strings in PHP are represented by the `zend_string` struct. Each [`zend_string`](https://github.com/php/php-src/blob/PHP-7.0.11/Zend/zend_types.h#L161) has a hash, calculated using the "Daniel J. Bernstein, Times 33 with Addition" string hashing algorithm (DJBX33A), which makes it easy to compare two strings for equality (assuming we don't have a hash collision, of course).
+This code looks complicated but is actually quite simple; please read it. The `dontbug_break_location()` function is generated automatically behind the scenes and gives Dontbug the ability to add breakpoints in C code that maps back to line breakpoints in PHP scripts.
+
+The function `dontbug_break_location()` is called by `dontbug_statement_handler()` function. Now strings in PHP are represented by the `zend_string` struct. Each [`zend_string`](https://github.com/php/php-src/blob/PHP-7.0.11/Zend/zend_types.h#L161) has a hash, calculated using the "Daniel J. Bernstein, Times 33 with Addition" string hashing algorithm (DJBX33A), which makes it easy to compare two strings for equality (assuming we don't have a hash collision, of course).
 
 Furthermore, in the above code:
 - The PHP `filename` for a file being interpreted is the absolute, full system path with any symlink paths converted to the real path
 - The variable `hash` represents the DJBX33A hash of the full path of the PHP file (`filename`) that is currently being interpreted and`lineno` is the line number of the current PHP file being interpreted
 - `Z_UL(1234)` is just a Zend macro for the C literal `1234ULL` i.e. `unsigned long long` on 64-bit platforms and `1234UL` i.e. unsigned long on 32-bit platforms
 
-You may also notice that each PHP file in `/home/sidk/php-play` has its own `if/else/else if` with a `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
+Each PHP file in `/home/sidk/php-play` has its own `if/else/else if` with a `return;` statement in the generated source e.g. for `/home/sidk/php-play/tst.php` we have:
 
 ```c
 // dontbug_break.c
@@ -313,9 +315,9 @@ Elaborating, this is the breakpoint setting workflow:
 
 This approach has many advantages over the naive approach discussed earlier:
 - No function needs to be executed (e.g. the `strcmp` function that needed to be executed in the conditional breakpoint in the [naive approach](#implementing-line-breakpoints))
-- If PHP is not interpreting `tst.php`, the `else if` statement (line 54 onwards) is never true and GDB does not even need to evaluate the conditional breakpoint placed on line 56 (thus saving us from the killing performance hit of a conditional breakpoint).
+- If PHP is not interpreting `tst.php`, the `else if` statement (line 54 onwards) is never true and GDB does not even need to evaluate the conditional breakpoint placed on line 56 (thus saving us from the killing performance hit from a conditional breakpoint whose condition was not met).
 
-Look at `dontbug_break_location()`. At each C code indentation level you only have a single `if` and `else` (with a single `else if` sometimes). Inside the `if/else/else` if you have you will have a nested `if/else if/else`. **This generated code is structured as a binary search for a matching`hash`**. Because its a binary search its extremely fast and this approach can scale.
+Look at `dontbug_break_location()`. At each C code indentation level you only have a single `if` and `else` (with a single `else if` sometimes). Inside the `if/else/else` we may have nested `if/else if/else`s. **This generated code is structured as a binary search for a matching`hash`**. Because its a binary search its extremely fast and this approach can scale.
 
 Consider this: A vanilla Dupal 8 install has ~9000 PHP files. Lets say the Drupal PHP source is at `/home/sidk/testd/drupal82`. When we do `drupal record /home/sidk/testd/drupal82` we generate a file `dontbug_break.c` which has a huge `dontbug_break_location()` function in `dontbug_break.c`. This generated function is approximately 36000 lines of C code long!
 
@@ -347,9 +349,7 @@ void dontbug_break_location(zend_string* zfilename, zend_execute_data *execute_d
 
 But traversing `dontbug_break_location()` function (which is placed in `dontbug.so`) when `/usr/bin/php` runs is extremely fast. In the worst case you would need to evaluate approximately log2(9000) or approx 14 `if` statements (which is hardly anything).
 
-The `dontbug_break_location()` function is generated automatically behind the scenes and gives Dontbug the ability to add breakpoints in C code that maps back to line breakpoints in PHP scripts!
-
-Another interesting thing about `dontbug_break_location()` is that you always end up in a `return;` statement and nothing useful is done by the function (except serve as a source code "bed" where you can place breakpoints via GDB/MI). So we must always compile the `dontbug.so` Zend extension as `-g -O0` i.e. with debugging information and without any optimizations. If we applied optimizations, the C compilation would probably remove most of the code in `dontbug_break_location()` as dead code (code that does not accomplish anything useful).
+Another interesting thing about `dontbug_break_location()` is that you always end up in a `return;` statement and nothing useful is done by the function (except serve as a source code "bed" where you can place breakpoints via GDB/MI). So we must always compile the `dontbug.so` Zend extension as `-g -O0` i.e. with debugging information and without any optimizations. If we applied optimizations, the C compilation would probably remove most of the code in `dontbug_break_location()` as dead code, rendering the whole exercise useless.
 
 ### Implementing Step Over and Step Out
 
@@ -513,7 +513,7 @@ As we saw above, if we start stepping-over at stack depth `x`, the step-over con
 This is the step-over workflow:
 - The PHP IDE sends the Dontbug debugger a dbgp `step_over` command
 - Dontbug ascertains the current stack depth by reading the `level` local variable in `dontbug_statement_handler()` via GDB/MI. Lets say the stack depth was 5
-- Dontbug places a breakpoint at `count++;` i.e. within the `if (level <= 5)) {` statement in `dontbug_level_location()` function:
+- Dontbug places a breakpoint at `count++;` i.e. within the `if (level <= 5)` statement in `dontbug_level_location()` function:
 
 ```
 ...
@@ -522,23 +522,23 @@ This is the step-over workflow:
      }
 ...
 ```
-- Depending on whether Dontbug is in forward or reverse mode, it either issues a `continue` or `reverse-continue` command (in GDB/MI this is `-exec-continue` and `exec-continue --reverse` respectively)
+- Depending on whether we are in forward or reverse mode, Dontbug either issues a `continue` or `reverse-continue` command (in GDB/MI this is `-exec-continue` and `exec-continue --reverse` respectively)
 - Dontbug waits for the breakpoint to hit. Once its hits, Dontbug knows that we've reached the next step-over PHP statement
-- Dontbug now positions the instruction pointer at the "master breakpoint position". The master breakpoint position is a position in the `dontbug_statement_handler()` function (see the function listing). Its a sort of "default" position and the Dontbug debugger always re-position's the program there once breakpoints have been hit (usually in places like `dontbug_break_location()` and `dontbug_level_location()` functions). It gives the Dontbug Debugger a reliable position to start the processing the next dbgp command. If you're wondering "How did we have access to the 'level' local variable" in step 2 of this list, that was because we were on master breakpoint position when the `step_over` function was issued. If you're confused by the concept of the "master breakpoint", ignore it. This is only necessary to understand if you wish to develop for Dontbug.
-- Since we're in the the `dontbug_statement_handler()` function after coming back to the master breakpoint, we can access the the `filename` and `lineno` local variables. Using GDB/MI commands `-data-evaluate-expression filename` and `-data-evaluate-expression lineno` we obtain the current values of these variables
+- Dontbug now positions the instruction pointer at the "master breakpoint position". The master breakpoint position is a position in the `dontbug_statement_handler()` function (see the function listing). Its a sort of "default" position and the Dontbug debugger always re-position's the program there once breakpoints have been hit (usually in places like `dontbug_break_location()` and `dontbug_level_location()` functions). It gives the Dontbug Debugger a reliable position to start the processing the next dbgp command. If you're wondering "How did we have access to the `level` local variable" in bullet 2 of this list, that was because we were on master breakpoint position when the `step_over` function was issued. If you're confused by the concept of the "master breakpoint", ignore it. This is only necessary to understand if you wish to develop for Dontbug.
+- Since we're in the `dontbug_statement_handler()` function after coming back to the master breakpoint, we can access the the `filename` and `lineno` local variables. Using GDB/MI commands `-data-evaluate-expression filename` and `-data-evaluate-expression lineno` we obtain the current values of these variables
 - We then return back the appropriate XML to the PHP IDE saying that we're currently located at PHP filename `filename` and source line number `lineno`
 
 Some finer points on `dontbug_level_location()` implementation:
 - If you're wondering what the purpose of `count++` is, the answer is that there is no real purpose. We're really interested in the source line positions where we can place a breakpoint -- that's all. We could have as well put any other C statement there
 - Implicit in the construction of the `dontbug_level_location()` is that the stack won't be deeper than 256 levels. This is more than enough for most programs. You may change that by adding the configuration `max-stack-depth: 300` (or any other "sane" integer) in the `$HOME/.dontbug.yaml` configuration file
-- Unlike the `dontbug_break_location()` function where we calculated that a breakpoint in a Drupal PHP installation would result in ~14 `if` statements being evaluated in the worst case, the overhead of going through `dontbug_level_location()` is fixed at 256 `if` statements. But this is not a problem for interpreter performance during record/replay, because, unlike the binary search like structure of `dontbug_break_location()` in which we're jumping around non-determinately in code, this is more or less straight line code<sup>[8](#foot8)</sup>.
+- Unlike the `dontbug_break_location()` function where we calculated that a breakpoint in a Drupal PHP installation would result in ~14 `if` statements being evaluated in the worst case, the overhead of going through `dontbug_level_location()` is fixed at 256 `if` statements. But this is not a problem for interpreter performance during record/replay, because, unlike the binary search like structure of `dontbug_break_location()` in which we're jumping around non-determinately in code, this is more or less straight line code<sup>[8](#foot8)</sup>
 
 #### Implementation of Step Out
-We can quickly understand step-out as it's similar to step-over. Unlike step-over in which the call stack level must remain the same or decrease, in step-out the call stack depth must **strictly** decrease. This makes sense: we want to exit the current function which will lead to the reduction of the stack depth by 1.
+We can quickly understand step-out as it's similar to step-over. Unlike step-over in which the call stack level must remain the same or decrease, in step-out the call stack depth must **strictly** decrease. This makes sense: we want to exit the current function which will lead to the reduction of the stack depth by 1. Step-out is often called `finish` in GDB parlance and you can probably understand why. 
 
 So if we're on call stack level `5` and we want to do a **step-over** we're going to place a breakpoint inside the `if (level <= 5)` statement (as we saw above). But if we want to do a **step-out** the stack level needs to be `< 5` after the step-out. So we place a breakpoint inside the `if (level <= 4)` statement in the `dontbug_level_location()` function. **In other words, if we are at stack depth `x`, the step-out constraint will be `<= x - 1`.**
 
-Step-out is often called `finish` in GDB parlance and you can probably understand why. Just like we have step-out in forward direction we have a reverse step-out which is called `reverse-finish` in GDB parlance. In `reverse-finish` we are are just about to enter the current function we were in, before the reverse step-out took place. In Dontbug we provide users the ability to do both step-out and reverse step-out (by pressing the step-out button in the PHP IDE) depending on whether the reverse mode is enabled or not.
+Just like we have step-out in forward direction we have a reverse step-out which is called `reverse-finish` in GDB parlance. In `reverse-finish` we get to the source line where are just about to enter the current function we were originally in. In Dontbug we provide users the ability to do both step-out and reverse step-out (by pressing the step-out button in the PHP IDE) depending on whether the reverse mode is enabled or not.
 
 ### Getting the value of variables and inspecting the call stack
 
