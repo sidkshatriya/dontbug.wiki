@@ -69,11 +69,11 @@ This one is easy: [mozilla/rr](https://github.com/mozilla/rr) binary releases ar
 
 For example for x64, debian based systems:
 ```bash
-$ wget https://github.com/mozilla/rr/releases/download/4.3.0/rr-4.3.0-Linux-x86_64.deb
+$ wget https://github.com/mozilla/rr/releases/download/4.4.0/rr-4.4.0-Linux-x86_64.deb
 $ sudo dpkg -i rr-4.3.0-Linux-x86_64.deb
 ```
 
-If you want to build rr from source, please see [here](https://github.com/mozilla/rr/wiki/Building-And-Installing). Don't forget to `git checkout 4.3.0` before building!
+If you want to build rr from source, please see [here](https://github.com/mozilla/rr/wiki/Building-And-Installing). Don't forget to `git checkout 4.4.0` before building!
 
 ## Installing GDB
 
@@ -195,3 +195,21 @@ Create a `$HOME/.dontbug.yaml` file, though you may not need to, in most cases.
 # Optional, **only** if gdb 7.11.1 is not in $PATH
 # with-gdb: /path-to/gdb
 ```
+
+## Security Tips
+
+**TL; DR:** Dontbug is a development tool and can be used in most development environments without much fuss. Usage on publicly accessible servers/mission-critical/security-sensitive environments requires greater caution and understanding of Dontbug and the software it depends on like RR, GDB, Xdebug and PHP.
+
+### Suggestions
+Please keep these notes in mind when installing and subsequently using Dontbug:
+
+The Dontbug Debugger uses the [PHP built-in webserver](http://php.net/manual/en/features.commandline.webserver.php) when recording non-command line PHP applications.
+From the link:
+> Warning
+> This web server was designed to aid application development. It may also be useful for testing purposes or for application demonstrations that are run in controlled environments. It is not intended to be a full-featured web server. It should not be used on a public network.
+
+When Dontbug starts the PHP built-in webserver it listens on the loopback interface `127.0.0.1`, specifically port `8088`. Listening on `127.0.0.1` should prevent public network access (unless you're doing stuff like port forwarding to/from `127.0.0.1:8088` etc.). This default listen IP can be changed using the `--server-listen` option. So, if you change the default listen IP to a publicly accessible address please be aware of this warning.
+
+If you use Dontbug on production/mission critical/security sensitive environments please exercise the usual caution as you would any other software. As a start, its most important to get a good [understanding](https://github.com/sidkshatriya/dontbug/wiki/How-the-Dontbug-Debugger-works) of Dontbug to see if you there are any things you need to consider. For example you may need to take precautions like block Dontbug/Xdebug/RR specific TCP ports in your firewall from external access (or more simply, configure your firewall to only expose TCP ports that absolutely need to be contactable externally). There might be other considerations like user/group permissions of the RR and Dontbug executables etc.
+
+Additionally, as we have seen from the installation instructions above, Dontbug depends on other software projects like Mozilla/RR, GDB, PHP and Xdebug. The security related tips or suggestions that apply to these projects should obviously be kept in mind also when using Dontbug.
