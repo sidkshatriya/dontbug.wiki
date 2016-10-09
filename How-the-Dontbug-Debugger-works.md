@@ -1,4 +1,4 @@
-**(_Draft_)**
+Copyright © 2016 Sidharth Kshatriya
 
 The [Dontbug Debugger](https://github.com/sidkshatriya/dontbug) is a reversible debugger for PHP. Please see the [README](https://github.com/sidkshatriya/dontbug/blob/master/README.md) for an overview of its capabilities. This document is a technical overview of how the Dontbug Debugger actually _works_.
 
