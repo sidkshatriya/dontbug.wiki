@@ -149,7 +149,7 @@ Zend Engine v3.0.0, Copyright (c) 1998-2016 Zend Technologies
 
 Don't proceed unless you've got this working.
 
-## Disable Zend OPcache
+## Disabling Zend OPcache
 
 The [Zend OPCache](http://php.net/manual/en/book.opcache.php) does not seem to work well with Dontbug. You can check if its installed by doing `php -m`. If its installed, please disable it by making the appropriate `.ini` file edit. If you're using Ubuntu Xenial you can disable it by doing `sudo phpdismod opcache`.
 
