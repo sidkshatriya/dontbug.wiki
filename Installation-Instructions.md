@@ -2,24 +2,24 @@
 
 The Dontbug Debugger runs on recent versions of Linux on Intel x86/x64 architectures.
 
-You may run dontbug on "bare metal" Linux or within a Linux VM on a Mac/Windows host. See below for details.
+You may run Dontbug on "bare metal" Linux or within a Linux VM on a Mac/Windows host. See below for details.
 
-Dontbug debugger installation is currently manual. This **should change in the future with the creation of install scripts/installers** so that barriers to the usage of dontbug are further reduced. Please bear with the dontbug project in the interim!
+Dontbug debugger installation is currently manual. This **should change in the future with the creation of install scripts/installers** so that barriers to the usage of Dontbug are further reduced. Please bear with the Dontbug project in the interim!
 
 Dontbug Debugger requires the following software to be installed to run properly:
 - [Mozilla/RR](https://github.com/mozilla/rr), version >= 4.3.0
 - [GNU GDB debugger](https://www.gnu.org/software/gdb/), version >= 7.11.1
 - A [PHP](https://php.net) installation, version >= 7.0
-- [Xdebug](https://github.com/xdebug/xdebug), version >= 2.4.0 (to which a very small, dontbug specific patch has been applied)
+- [Xdebug](https://github.com/xdebug/xdebug), version >= 2.4.0 (to which a very small, Dontbug specific patch has been applied)
 - A PHP IDE like [Netbeans](https://netbeans.org/), [Eclipse PDT](https://eclipse.org/pdt/) or [PhpStorm](https://www.jetbrains.com/phpstorm/). The first two IDEs are open source and available for free while the last one is available free for a 30-day trial period. These IDEs have been tested to work with dontbug but in general, any PHP IDE that supports Xdebug _should_ work.
 
-## Running dontbug on Linux
+## Running Dontbug on Linux
 
-Running dontbug on a "bare metal" installation of Linux ("bare metal" means Linux is not being run in a virtual machine) is the recommended way to run dontbug. This configuration may, sadly, not be feasible for many users -- see other alternatives below.
+Running Dontbug on a "bare metal" installation of Linux ("bare metal" means Linux is not being run in a virtual machine) is the recommended way to run Dontbug. This configuration may, sadly, not be feasible for many users -- see other alternatives below.
   
-## Running dontbug on macOS
+## Running Dontbug on macOS
 
-You will need to run dontbug within a Linux VM if you're on macOS.
+You will need to run Dontbug within a Linux VM if you're on macOS.
 
 Sorry, you cannot use [VirtualBox](https://www.virtualbox.org/) as it does not have the ability to virtualize CPU performance counters ("PMU Virtualization") which are necessary for `rr` to run.
 
@@ -30,15 +30,15 @@ Make sure code profiling is enabled in your VMWare Fusion VM settings.
 
 The [Parallels Desktop](http://www.parallels.com/products/desktop/) hypervisor says it supports PMU Virtualization but it does [not](https://github.com/mozilla/rr/issues/1818) seem to work with `rr`.
 
-## Running dontbug on Windows
+## Running Dontbug on Windows
 
-The situation is similar to that of macOS. You'll need to run dontbug in a Linux VM. But the hypervisor should be able to support performance counter virtualization, so like macOS, you cannot use [VirtualBox](https://www.virtualbox.org/).
+The situation is similar to that of macOS. You'll need to run Dontbug in a Linux VM. But the hypervisor should be able to support performance counter virtualization, so like macOS, you cannot use [VirtualBox](https://www.virtualbox.org/).
 
 Running a Linux VM using the [VMWare workstation](https://www.vmware.com/products/workstation.html) hypervisor should work for Windows. Its a paid product but you should be able to download and use it for a 30-day trial period for free. Please make sure code profiling is enabled in your VMWare Workstation settings (see screenshot in "Running dontbug on macOS"). 
 
-## Running dontbug on the KVM hypervisor on Linux
+## Running Dontbug on the KVM hypervisor on Linux
 
-You can run dontbug on a Linux VM on Linux by using libvirt/KVM. The `cpu mode` should be `host-passthrough`.
+You can run Dontbug on a Linux VM on Linux by using libvirt/KVM. The `cpu mode` should be `host-passthrough`.
 
 ## Recommended Linux distributions
 
@@ -50,11 +50,11 @@ An advantage of using Ubuntu Xenial is that the package manager `apt` has GDB 7.
 
 ## Miscellaneous Notes
 
-In general, the bottleneck for using dontbug is `rr`. If `rr` works then you're going to be able to get dontbug working easily. If you're running into strange issues, try consulting RR documentation in addition to dontbug documentation.
+In general, the bottleneck for using `dontbug` is `rr`. If `rr` works then you're going to be able to get Dontbug working easily. If you're running into strange issues, try consulting RR documentation in addition to Dontbug documentation.
 
 # Step by Step installation
 
-These are step by step instructions for installing dontbug in your Linux distro. The **hope is to automate this step-by-step install using installers/install scripts in the future**.
+These are step by step instructions for installing Dontbug in your Linux distribution. The **hope is to automate this step-by-step install using installers/install scripts in the future**.
 
 When you start here you should either be:
 - Running in a "bare metal" Linux distribution
@@ -77,11 +77,11 @@ If you want to build rr from source, please see [here](https://github.com/mozill
 
 ## Installing GDB
 
-Ubuntu Xenial (16.04) and later come with GDB 7.11.1 which is the minimum requirement for dontbug. `sudo apt install gdb` is all that you need to do. If GDB 7.11.1 is not available then you can [build it from source](Optional-Installation-Instructions#building-gdb-7111-from-source).
+Ubuntu Xenial (16.04) and later come with GDB 7.11.1 which is the minimum requirement for `dontbug`. `sudo apt install gdb` is all that you need to do. If GDB 7.11.1 is not available then you can [build it from source](Optional-Installation-Instructions#building-gdb-7111-from-source).
 
-### Testing rr and GDB
+### Testing RR and GDB
 
-After installing GDB and rr, lets test rr:
+After installing GDB and RR, lets test RR:
 
 ```bash
 # record the execution of 'ls' command
@@ -92,7 +92,7 @@ $ rr replay
 
 `rr replay` should start up GDB. At the GDB prompt type in `continue` and press `<enter>`. If you're able to see a listing of the directory again, that means that rr has successfully recorded _and_ replayed the execution of the `ls` command.
 
-This is a quick test to ensure that rr is working properly. Ensure this works before going onto further steps.
+This is a quick test to ensure that RR is working properly. Ensure this works before going onto further steps.
 
 
 ## Installing PHP
@@ -107,7 +107,7 @@ $ sudo apt install mysql-server mysql-client phpmyadmin
 
 ## Installing (patched) Xdebug from source
 
-Xdebug is required by dontbug. Currently, a small patch needs to applied when building Xdebug. These instructions assume that you're using the distro packaged PHP 7.0 binaries. If you plan on building PHP 7.0 yourself then follow [these](Optional-Installation-Instructions#installing-patched-xdebug-from-source-for-custom-php-70-builds) instructions, instead, to install the patched Xdebug.
+Xdebug is required by Dontbug. Currently, a small patch needs to applied when building Xdebug. These instructions assume that you're using the distro packaged PHP 7.0 binaries. If you plan on building PHP 7.0 yourself then follow [these](Optional-Installation-Instructions#installing-patched-xdebug-from-source-for-custom-php-70-builds) instructions, instead, to install the patched Xdebug.
 
 ```bash
 # Remove the system Xdebug, if installed
@@ -149,9 +149,13 @@ Zend Engine v3.0.0, Copyright (c) 1998-2016 Zend Technologies
 
 Don't proceed unless you've got this working.
 
-## Installing dontbug
+## Disable Zend OPcache
 
-Finally, you'll need to build dontbug from source. You'll need to have a [golang](http://golang.org) development environment installed.
+The [Zend OPCache](http://php.net/manual/en/book.opcache.php) does not seem to work well with Dontbug. You can check if its installed by doing `php -m`. If its installed, please disable it by making the appropriate `.ini` file edit. If you're using Ubuntu Xenial you can disable it by doing `sudo phpdismod opcache`.
+
+## Installing Dontbug
+
+Finally, you'll need to build Dontbug from source. You'll need to have a [golang](http://golang.org) development environment installed.
 
 Install the Linux amd64 [golang binary package](https://golang.org/dl/) and follow the [instructions](https://golang.org/doc/install) on on how to setup a golang development environment. You _could_ install golang using `apt` but that is not recommended as it does not have the latest golang versions available.
 
@@ -166,9 +170,14 @@ $ go install github.com/sidkshatriya/dontbug
 
 You should see dontbug sources at `$GOPATH/src/github.com/sidkshatriya/dontbug` and the compiled binary at `$GOPATH/bin/dontbug`.
 
+Try running:
+```
+$ dontbug record --help
+```
+
 ## Symlinking Xdebug headers
 
-The dontbug debugger needs to know the location of Xdebug headers.
+The Dontbug Debugger needs to know the location of Xdebug headers.
 
 ```bash
 $ cd $GOPATH/github.com/sidkshatriya/dontbug
@@ -177,9 +186,9 @@ $ cd ext/dontbug
 $ ln -s ~/xdebug xdebug
 ```
 
-**Don't miss this step** or dontbug will _not_ work.
+**Don't miss this step** or Dontbug will _not_ work.
 
-## Basic dontbug configuration file
+## Basic Dontbug configuration file
 
 Create a `$HOME/.dontbug.yaml` file, though you may not need to, in most cases.
 
