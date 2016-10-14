@@ -110,7 +110,11 @@ Don't worry about the actual mechanics of how we actually register this callback
 
 The `op_array` is a structure that consists of the current set of PHP opcodes that are to be interpreted after the function returns. `execute_data` is a struct that represents the current PHP stack entry. Every time a PHP function calls another PHP function a new `zend_execute_data` struct is allocated<sup>[5](#foot5)</sup>. We can traverse the full PHP call stack by simply chasing `execute_data->prev_execute_data`.
 
-See the source code above and locate the `return;` statement a.k.a the _master breakpoint location_. Now lets assume the _master breakpoint location_ is in file `dontbug.c` on line 99. Given the above toy statement handler, how can we implement the debugger command that will take us to the "next" PHP statement (also known as step-into)? 
+See the source code above and locate the `return;` statement a.k.a the _master breakpoint location_. Now lets assume the _master breakpoint location_ is in file `dontbug.c` on line 99. The central question is:
+
+**Given the above toy statement handler, how can we implement the debugger command that will take us to the _following PHP statement_ i.e. `step_into` ?**
+
+Note that what is referred to as _step-into_ in dbgp parlance is simply _step_ in GDB parlance.
 
 The answer is straightforward:
 - The PHP IDE sends the Dontbug Debugger i.e. the golang compiled executable (`dontbug`) a `step_into` dbgp command on TCP port 9000. In [dbgp protocol](https://xdebug.org/docs-dbgp.php) this looks like: `step_into -i 100`<sup>[6](#foot6)</sup>
@@ -131,13 +135,13 @@ The answer is straightforward:
 
 If you notice the use of the `xdebug` XML namespace for `<xdebug:message>` understand that it's nothing unusual. We're using the dbgp protocol that allows debuggers to add their own XML extensions for replies. The Xdebug debugger is a particular implementation of the dbgp protocol that is PHP focussed. In this case the Dontbug Debugger uses `<xdebug:message>` (instead of something like `<dontbug:message>`) because PHP IDE debuggers expect this specific XML element when an execution break happens.
 
-So we've implemented the ability to `step_into` using GDB/RR. How would we implement **reverse** step-into? The answer is not difficult. First we have to realize that (currently) PHP Debuggers don't come with separate icons/buttons for forward/backward step-into. So, we need to tell Dontbug to switch to reverse mode. This is accomplished by pressing `r <enter>` on the Dontbug prompt. When that happens, Dontbug is put into reverse mode. When the user presses the step-into button, the same steps as in the bullet list above are put into operation. The only difference is that we issue a `-exec-continue --reverse` command instead of a `-exec-continue` command. This results in the debugger going "back" a single PHP statement. In GDB parlance, we've implemented `reverse-next`.
+So we've implemented the ability to do a PHP `step_into` using GDB/RR. How would we implement **reverse** step-into? The answer is not difficult. First we have to realize that (currently) PHP Debuggers don't come with separate icons/buttons for forward/backward step-into. So, we need to tell Dontbug to switch to reverse mode. This is accomplished by pressing `r <enter>` on the Dontbug prompt. When that happens, Dontbug is put into reverse mode. When the user presses the step-into button, the same steps as in the bullet list above are put into operation. The only difference is that we issue a `-exec-continue --reverse` command instead of a `-exec-continue` command. This results in the debugger going "back" a single PHP statement. In GDB parlance, we've implemented `reverse-step`.
 
-This implementation of `step_into` is actually quite close to how it's implemented in the full Dontbug Debugger. The `step_into` operation is actually quite simple and here the toy and full debugger are not very different from each other. 
+This implementation of `step_into` is actually quite close to how it's implemented in the full Dontbug Debugger. This is because `step_into` is actually quite a simple operation as we've seen. 
 
 ### Implementing Line Breakpoints
 
-We've been able to implement `next` and `reverse-next` on top of GDB/RR. Given the above `dontbug_statement_handler()` function, how can we implement breakpoints in PHP scripts? i.e. If, for example, we have a script `cat.php` and we want a breakpoint on line `30` of that script?
+We've been able to implement `step_into` and `reverse-step` on top of GDB/RR. Given the above `dontbug_statement_handler()` function, how can we implement breakpoints in PHP scripts? i.e. If, for example, we have a script `cat.php` and we want a breakpoint on line `30` of that script?
 
 A naive way might be to set the following breakpoint in GDB (the equivalent GDB/MI syntax is slightly different and not provided for brevity):
 
@@ -408,7 +412,7 @@ Observations for step-over:
 Lets come back to the forward step-over example. When we start stepping-over at `line 2` the  stack-depth is 2 and it remains at 2 and eventually becomes 1. So while stepping over, the stack depth should always be <= 2. **In other words, if we start stepping at stack depth `x`, the step-over constraint will be to stay at stack depth `<= x`.**
 
 
-Let's contrast this with step-into (i.e. a next). Assume we start out on `line 2`. Successive step-intos will take us from:
+Let's contrast this with step-into. Assume we start out on `line 2`. Successive step-intos will take us from:
 
 ```
 line 20 -> line 2 -> line 3 -> line 9 -> line 10 -> line 15 -> line 16 -> line 17 ->
@@ -432,7 +436,7 @@ Note:
 - At line 21 the call stack is {main} (1 level deep)
 ```
 
-There is no difference between forward and reverse mode execution trace when it comes to step-into forwards ("next") or step-into backwards ("reverse-next"). If we started out at `line 21` and did successive `reverse-next`s the execution trace would be:
+There is no difference between forward and reverse mode execution trace when it comes to step-into forwards or step-into backwards. If we started out at `line 21` and did successive backward `step-into`'s the execution trace would be:
 
 ```
 line 21 -> line 5 -> line 17 -> line 16 -> line 15 -> line 4 -> line 11 -> line 17 -> line 16 -> line 15
