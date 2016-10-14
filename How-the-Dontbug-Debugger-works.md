@@ -141,7 +141,7 @@ This implementation of `step_into` is actually quite close to how it's implement
 
 ### Implementing Line Breakpoints
 
-We've been able to implement `step_into` and `reverse-step` on top of GDB/RR. Given the above `dontbug_statement_handler()` function, how can we implement breakpoints in PHP scripts? i.e. If, for example, we have a script `cat.php` and we want a breakpoint on line `30` of that script?
+We've been able to implement forward and backward PHP `step_into` on top of GDB/RR. Given the above `dontbug_statement_handler()` function, how can we implement breakpoints in PHP scripts? i.e. If, for example, we have a script `cat.php` and we want a breakpoint on line `30` of that script?
 
 A naive way might be to set the following breakpoint in GDB (the equivalent GDB/MI syntax is slightly different and not provided for brevity):
 
