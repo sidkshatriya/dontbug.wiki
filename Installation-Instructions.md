@@ -180,7 +180,7 @@ $ dontbug record --help
 The Dontbug Debugger needs to know the location of Xdebug headers.
 
 ```bash
-$ cd $GOPATH/github.com/sidkshatriya/dontbug
+$ cd $GOPATH/src/github.com/sidkshatriya/dontbug
 $ cd ext/dontbug
 # create a symlink "xdebug" to the xdebug sources compiled earlier
 $ ln -s ~/xdebug xdebug
