@@ -23,6 +23,7 @@ You need not build PHP from source but if your package manager does not have PHP
 # get all the packages needed to build PHP 7.0
 # this also installs mysql-client and server, if not already installed
 $ sudo apt-get build-dep php7.0 -y
+# We're going to be installing PHP in the home directory (though you can install anywhere else also)
 $ cd ~
 $ git clone https://github.com/php/php-src.git
 $ git checkout PHP-7.0
@@ -31,7 +32,7 @@ $ ./buildconf
 # This configures PHP to be installed in the home directory at ~/php
 # This is a basic configuration for development only. Don't use in production!
 # You may need to add more options here for your specific requirements
-$ ./configure --prefix=~/php --enable-mbstring --with-mysqli --with-pdo-mysql \
+$ ./configure --prefix=/your/home/dir/php --enable-mbstring --with-mysqli --with-pdo-mysql \
 --with-zlib --with-gd --with-openssl --enable-debug --with-readline
 # This installs php to ~/php and binaries to ~/php/bin (php.ini will be in ~/php/bin)
 $ make && make install
