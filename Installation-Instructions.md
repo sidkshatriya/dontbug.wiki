@@ -4,8 +4,6 @@ The Dontbug Debugger runs on recent versions of Linux on Intel x86/x64 architect
 
 You may run Dontbug on "bare metal" Linux or within a Linux VM on a Mac/Windows host. See below for details.
 
-Dontbug debugger installation is currently manual. This **should change in the future with the creation of install scripts/installers** so that barriers to the usage of Dontbug are further reduced. Please bear with the Dontbug project in the interim!
-
 Dontbug Debugger requires the following software to be installed to run properly:
 - [Mozilla/RR](https://github.com/mozilla/rr), version >= 4.3.0
 - [GNU GDB debugger](https://www.gnu.org/software/gdb/), version >= 7.11.1
