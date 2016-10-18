@@ -9,7 +9,7 @@ Dontbug debugger installation is currently manual. This **should change in the f
 Dontbug Debugger requires the following software to be installed to run properly:
 - [Mozilla/RR](https://github.com/mozilla/rr), version >= 4.3.0
 - [GNU GDB debugger](https://www.gnu.org/software/gdb/), version >= 7.11.1
-- A [PHP](https://php.net) installation, version >= 7.0
+- A [PHP](https://php.net) installation, version 7.0.x
 - [Xdebug](https://github.com/xdebug/xdebug), version >= 2.4.0 (to which a very small, Dontbug specific patch has been applied)
 - A PHP IDE like [Netbeans](https://netbeans.org/), [Eclipse PDT](https://eclipse.org/pdt/) or [PhpStorm](https://www.jetbrains.com/phpstorm/). The first two IDEs are open source and available for free while the last one is available free for a 30-day trial period. These IDEs have been tested to work with dontbug but in general, any PHP IDE that supports Xdebug _should_ work.
 
