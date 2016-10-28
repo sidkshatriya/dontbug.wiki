@@ -1,12 +1,26 @@
-### Q. How do a debug a symfony application?
+### Q. How do I debug a Laravel application?
+
+Say you have a Laravel application. e.g.
+
+```bash
+$ cd ~
+$ laravel new test
+$ cd test
+$ dontbug record ~/test public
+```
+Navigate to `http://127.0.0.1:8088`. Press Ctrl+C to end recording. 
+
+Please note that something like `$ dontbug record ~/test artisan -p --args serve` (i.e. equivalent to `php artisan serve` when not recording) does not work properly at the moment.
+
+### Q. How do a debug a Symfony application?
 
 Lets say you have a symfony application like [symfony-demo](https://github.com/symfony/symfony-demo). You can debug it like this:
 
 ```bash
-cd ~
-git clone https://github.com/symfony/symfony-demo
-cd syfony-demo
-dontbug record ~/symfony-demo web
+$ cd ~
+$ git clone https://github.com/symfony/symfony-demo
+$ cd syfony-demo
+$ dontbug record ~/symfony-demo web
 ```
 
 Navigate to `http://127.0.0.1:8088/app.php`. Press Ctrl+C when you're done recording.
