@@ -11,7 +11,7 @@ dontbug record ~/symfony-demo web
 
 Navigate to `http://127.0.0.1:8088/app.php`. Press Ctrl+C when you're done recording.
 
-Create a PHP project in the IDE of your choice. You need to choose the _PHP Application with Existing Sources_ option in most cases. Add the symfony-demo folder. Setup the debugger (see below to learn how to do this for Netbeans and PhpStorm). Start the debugger in the IDE and then run `dontbug replay`. 
+Create a PHP project in the IDE of your choice. You need to choose the _PHP Application with Existing Sources_ option in most cases. Add the symfony-demo folder. Setup the debugger (see below to learn how to do this for Netbeans and PhpStorm). Start the debugger in your IDE and then run the command `dontbug replay` in a terminal. 
 
 ### Q. How do I setup Dontbug on Netbeans?
 
