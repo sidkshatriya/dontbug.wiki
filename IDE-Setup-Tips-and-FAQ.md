@@ -1,3 +1,18 @@
+### Q. How do a debug a symfony application?
+
+Lets say you have a symfony application like [symfony-demo](https://github.com/symfony/symfony-demo). You can debug it like this:
+
+```bash
+cd ~
+git clone https://github.com/symfony/symfony-demo
+cd syfony-demo
+dontbug record ~/symfony-demo web
+```
+
+Navigate to `http://127.0.0.1:8088/app.php`. Press Ctrl+C when you're done recording.
+
+Create a PHP project in the IDE of your choice. You need to choose the _PHP Application with Existing Sources_ option in most cases. Add the symfony-demo folder. Setup the debugger (see below to learn how to do this for Netbeans and PhpStorm). Start the debugger in the IDE and then run `dontbug replay`. 
+
 ### Q. How do I setup Dontbug on Netbeans?
 
 <img src="netbeans-setup.png" width="600" />
