@@ -7,10 +7,16 @@ $ cd ~
 $ laravel new test
 $ cd test
 $ dontbug record ~/test public
+# Please note that something like: 
+#     dontbug record ~/test artisan -p --args serve` 
+# i.e. equivalent to: 
+#     php artisan serve 
+# (when not recording) does not work properly at the moment.
 ```
+
 Navigate to `http://127.0.0.1:8088`. Press Ctrl+C to end recording. 
 
-Please note that something like `$ dontbug record ~/test artisan -p --args serve` (i.e. equivalent to `php artisan serve` when not recording) does not work properly at the moment.
+Create a PHP project in the IDE of your choice. You need to choose the _PHP Application with Existing Sources_ option in most cases. Add the `~/test` folder. Setup the debugger (see below to learn how to do this for Netbeans and PhpStorm). Start the debugger in your IDE and then run the command `dontbug replay` in a terminal. 
 
 ### Q. How do a debug a Symfony application?
 
