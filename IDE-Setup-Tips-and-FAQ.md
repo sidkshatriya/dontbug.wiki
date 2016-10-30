@@ -6,12 +6,8 @@ Say you have a Laravel application. e.g.
 $ cd ~
 $ laravel new test
 $ cd test
-$ dontbug record ~/test public
-# Please note that something like: 
-#     dontbug record ~/test artisan -p --args serve` 
-# i.e. equivalent to: 
-#     php artisan serve 
-# (when not recording) does not work properly at the moment.
+$ dontbug record ~/test artisan -p --args serve
+# (Equivalent to `php artisan serve` command when not recording)
 ```
 
 Navigate to `http://127.0.0.1:8088`. Press Ctrl+C to end recording. 
