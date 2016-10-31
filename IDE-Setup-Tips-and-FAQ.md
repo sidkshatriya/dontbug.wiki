@@ -41,7 +41,7 @@ Create a PHP project in the IDE of your choice. You need to choose the _PHP Appl
 
 ### Q. How do a debug a Symfony application?
 
-In general you can debug arbitrary PHP code in Dontbug, but here are some specific tips for Symfony applications.
+In general you can debug arbitrary PHP code with Dontbug, but here are some specific tips for Symfony applications.
 
 Lets say you have a symfony application like [symfony-demo](https://github.com/symfony/symfony-demo). You can debug it like this:
 
