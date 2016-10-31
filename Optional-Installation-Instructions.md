@@ -49,7 +49,7 @@ $ cd ~
 $ git clone https://github.com/xdebug/xdebug.git
 $ cd xdebug
 $ git checkout xdebug_2_4
-$ wget https://github.com/sidkshatriya/dontbug/blob/master/ext/dontbug/xdebug_2_4.make_extern.dontbug.patch
+$ wget https://raw.githubusercontent.com/sidkshatriya/dontbug/master/ext/dontbug/xdebug_2_4.make_extern.dontbug.patch
 $ git apply xdebug_2_4.make_extern.dontbug.patch
 $ Note that you're using the phpize from your custom build
 $ ~/php/bin/phpize
