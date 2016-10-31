@@ -20,6 +20,8 @@ If you want to make the debugger stop at the first line (recommended), you can s
 
 ### Q. How do I debug a Laravel application?
 
+In general you can debug arbitrary PHP code with Dontbug, but here are some specific tips for Larvel applications. 
+
 Say you have a Laravel application. e.g.
 
 ```bash
@@ -38,6 +40,8 @@ Navigate to `http://127.0.0.1:8088`. Press Ctrl+C to end recording.
 Create a PHP project in the IDE of your choice. You need to choose the _PHP Application with Existing Sources_ option in most cases. Add the `~/test` folder. Setup the debugger (see below to learn how to do this for Netbeans and PhpStorm). Start the debugger in your IDE and then run the command `dontbug replay` in a terminal. 
 
 ### Q. How do a debug a Symfony application?
+
+In general you can debug arbitrary PHP code in Dontbug, but here are some specific tips for Symfony applications.
 
 Lets say you have a symfony application like [symfony-demo](https://github.com/symfony/symfony-demo). You can debug it like this:
 
