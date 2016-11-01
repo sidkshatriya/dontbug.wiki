@@ -109,10 +109,10 @@ Xdebug is required by Dontbug. Currently, a small patch needs to applied when bu
 
 ```bash
 # Install the Xdebug package. This step is merely for convenience as it gives us 
-# some .ini configuration for free. All we're going to do is use the same configuration
-# but replace xdebug.so with the one we compile. If you're fussy you can skip the next
-# step (sudo apt install php-xdebug) but you then need to make sure all your php 
-# configuration is OK 
+# some .ini configuration for free. All we're going to do is use the same
+# configuration but replace xdebug.so with the one we compile. If you're 
+# fussy you can skip the next step (sudo apt install php-xdebug) but you
+# then need to make sure all your .ini configuration is OK 
 $ sudo apt install php-xdebug
 $ cd ~
 $ git clone https://github.com/xdebug/xdebug.git
