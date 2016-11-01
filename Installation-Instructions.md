@@ -108,8 +108,11 @@ $ sudo apt install mysql-server mysql-client phpmyadmin
 Xdebug is required by Dontbug. Currently, a small patch needs to applied when building Xdebug. These instructions assume that you're using the distro packaged PHP 7.0 binaries. If you plan on building PHP 7.0 yourself then follow [these](Optional-Installation-Instructions#installing-patched-xdebug-from-source-for-custom-php-70-builds) instructions, instead, to install the patched Xdebug.
 
 ```bash
-# Remove the system Xdebug, if installed
-$ sudo apt remove php-xdebug
+# Install the Xdebug package. This step is merely for convenience as it gives us some .ini configuration for free
+# All we're going to do is use the same configuration but replace xdebug.so with the one we compile.
+# If you're fussy you can skip the next step (sudo apt install php-xdebug) but you then need to make 
+# sure all your php configuration is OK 
+$ sudo apt install php-xdebug
 $ cd ~
 $ git clone https://github.com/xdebug/xdebug.git
 $ cd xdebug
@@ -121,14 +124,18 @@ $ ./configure --with-php-config=/usr/bin/php-config7.0 --prefix=/usr
 $ make
 # Note that we need sudo here to save xdebug.so in /usr/lib/php/20151012/
 $ sudo make install
+# Match the permissions of rest of the extensions in /usr/lib/php/20151012/
+$ sudo chmod u=rw,g=r,o=r /usr/lib/php/20151012/xdebug.so 
+# Confirm that xdebug.so permissions are like the rest of the extensions
 ```
 
-Create a file `xdebug.ini` and place it in `/etc/php/7.0/mods-available/`
+Make sure there is a file `xdebug.ini` and its there in `/etc/php/7.0/mods-available/`. If not, create it.
 
+It should look something like this (but can have more stuff in it):
 ```
 # xdebug.ini
 zend_extension=xdebug.so
-``` 
+```  
 
 Finally, enable Xdebug:
 ```bash
