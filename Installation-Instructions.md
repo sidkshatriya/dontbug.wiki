@@ -108,10 +108,11 @@ $ sudo apt install mysql-server mysql-client phpmyadmin
 Xdebug is required by Dontbug. Currently, a small patch needs to applied when building Xdebug. These instructions assume that you're using the distro packaged PHP 7.0 binaries. If you plan on building PHP 7.0 yourself then follow [these](Optional-Installation-Instructions#installing-patched-xdebug-from-source-for-custom-php-70-builds) instructions, instead, to install the patched Xdebug.
 
 ```bash
-# Install the Xdebug package. This step is merely for convenience as it gives us some .ini configuration for free
-# All we're going to do is use the same configuration but replace xdebug.so with the one we compile.
-# If you're fussy you can skip the next step (sudo apt install php-xdebug) but you then need to make 
-# sure all your php configuration is OK 
+# Install the Xdebug package. This step is merely for convenience as it gives us 
+# some .ini configuration for free. All we're going to do is use the same configuration
+# but replace xdebug.so with the one we compile. If you're fussy you can skip the next
+# step (sudo apt install php-xdebug) but you then need to make sure all your php 
+# configuration is OK 
 $ sudo apt install php-xdebug
 $ cd ~
 $ git clone https://github.com/xdebug/xdebug.git
@@ -200,13 +201,13 @@ Create a `$HOME/.dontbug.yaml` file, though you may not need to, in most cases.
 ```yaml
 # Uncomment '#' wherever required
 
-# Optional, **only** needed if rr 4.3.0 is not in $PATH
+# Optional, **only** needed if rr is not in $PATH
 # with-rr: /path-to/rr
 
 # Optional, **only** needed if you built PHP 7.0 from source
 # with-php: /path-to-custom-php-build-dir>/bin/php
 
-# Optional, **only** if gdb 7.11.1 is not in $PATH
+# Optional, **only** if gdb is not in $PATH
 # with-gdb: /path-to/gdb
 ```
 
